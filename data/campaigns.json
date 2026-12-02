@@ -65,5 +65,12 @@
     "pageImage": "https://cdn.shopify.com/s/files/1/0958/8441/1209/files/salondedar.png",
     "pageImageAlt": "Deux fauteuils Karandash de Vitra, tissu bleu, devant une bibliothèque, en stock chez Mikado Deco",
     "pageImagePosition": "42% 60%"
+  },
+  "avisFetes": {
+    "_note": "Message des fêtes (Cyril, 02/12/2026) : sous la ligne de disponibilité des fiches des articles À COMMANDER (jamais en stock ni indisponible). Lu par lib/holiday-notice.js ; s'éteint seul à `endsAt` (7 janvier 2027 au matin). Retrait anticipé : `enabled: false`.",
+    "enabled": true,
+    "startsAt": "2026-12-01T00:00:00+01:00",
+    "endsAt": "2027-01-07T00:00:00+01:00",
+    "text": "Commandes de fin d’année : pour les articles qui ne sont pas en stock, nos fournisseurs connaissent des délais plus longs pendant les fêtes. Nous ne pouvons donc pas garantir une livraison avant Noël. Les articles en stock sont disponibles immédiatement au magasin ou expédiés rapidement."
   }
 }
