@@ -836,6 +836,8 @@ body.search-locked .nav__searchbar { display: flex; flex: 1; align-items: center
 .pdp__avail { display: block; color: var(--muted); font-family: var(--sans-product); font-weight: 400; font-size: var(--fs-small); line-height: 1.5; margin: 10px 0 4px; }
 .pdp__avail .pcard__dot { margin-right: 8px; vertical-align: middle; }
 .pdp__avail-more { display: block; margin-top: 2px; }
+/* Message des fêtes (lib/holiday-notice.js) : discret, coins carrés, sous la ligne « à commander ». */
+.pdp__avail-note { display: block; margin-top: 10px; padding: 10px 12px; background: #f3efe8; border-left: 2px solid var(--ink); color: var(--ink); line-height: 1.5; }
 .pdp__avail strong { font-weight: 600; color: var(--ink); }
 .pdp__avail a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 
