@@ -1,3 +1,4 @@
+process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {buildFilterProduct,filterCatalog,parseFilters,filterParams,colors,measure,slug}=require('../lib/catalog-filters');
@@ -162,7 +163,7 @@ test('« Livré avant Noël » : calculé au rendu depuis le délai de la marque
   assert.equal(filterCatalog([p],{}).items[0].christmas,null);
   process.env.MIKADO_CLOCK='2026-12-01T10:00:00+01:00';
   try { assert.equal(filterCatalog([p],{}).items[0].christmas,null,'repère éteint par deliveryBadge: false (Cyril, 13 octobre 2026), même en saison'); }
-  finally { delete process.env.MIKADO_CLOCK; }
+  finally { process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00'; }
   const gift=chair(2,[{price:50,qty:0}],{card:{giftCard:true}});
   const hit=filterCatalog([gift],{}).items[0];
   assert.equal(hit.availabilityLabel,'Envoyée par e-mail');assert.equal(hit.giftCard,true);assert.equal(hit.christmas,null);

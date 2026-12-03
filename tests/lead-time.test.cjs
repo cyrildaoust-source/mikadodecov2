@@ -1,3 +1,4 @@
+process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { ON_REQUEST, defaultLabel, label, leadTimeFor, longest, parse } = require('../lib/lead-time');
@@ -90,4 +91,34 @@ test('retrait en boutique : le stock décide, sinon le même délai que la livra
   assert.equal(longestPickup([six, tbc, ready]).label, PICKUP_TBC, 'un délai à confirmer l’emporte');
   assert.equal(longestPickup([ready, ready]).label, PICKUP_READY);
   assert.equal(longestPickup([]), null);
+});
+
+test('fêtes 2026 : +10 jours ouvrés sur les articles à commander entre le 03/12 et le 07/01, puis retour automatique', () => {
+  const { leadTimeFor, holidayExtra } = require('../lib/lead-time');
+  const during = Date.parse('2026-12-15T12:00:00+01:00');
+  const after = Date.parse('2027-01-07T00:00:00+01:00');
+  assert.deepEqual(holidayExtra(during), [10, 10]);
+  assert.deepEqual(holidayExtra(after), [0, 0]);
+  assert.deepEqual(holidayExtra(Date.parse('2026-12-02T23:00:00+01:00')), [0, 0]);
+  assert.equal(leadTimeFor({ vendor: 'HKliving', at: during }).label, '4–5 semaines');
+  assert.equal(leadTimeFor({ vendor: 'HKliving', at: after }).label, '10–14 jours ouvrés');
+  assert.equal(leadTimeFor({ vendor: 'Vitra', at: during }).label, '5–6 semaines');
+  assert.equal(leadTimeFor({ leadTime: '6-10 semaines', at: during }).label, '8–13 semaines');
+  assert.equal(leadTimeFor({ tags: ['delai-long'], at: during }).label, 'délai sur demande');
+  assert.equal(leadTimeFor({ leadTime: 'sur demande', at: during }).label, 'délai sur demande');
+});
+
+test('l\'index du catalogue ne garde jamais un délai figé : il est recalculé à la lecture', () => {
+  const { packIndex, unpackIndex } = require('../lib/catalog-index');
+  const card = { id: 'p1', handle: 'h', brand: 'HKliving', collections: [], tags: [], leadTime: '', leadTimeLabel: 'figé', longDelay: true, images: [], variants: [] };
+  const packed = packIndex({ version: 1, builtAt: 0, members: {}, products: [{ card, variants: [] }] });
+  const prev = process.env.MIKADO_CLOCK;
+  try {
+    process.env.MIKADO_CLOCK = '2026-12-15T12:00:00+01:00';
+    const during = unpackIndex(packed.membres, packed.parts).products[0].card;
+    assert.equal(during.leadTimeLabel, '4–5 semaines');
+    assert.equal(during.longDelay, false);
+    process.env.MIKADO_CLOCK = '2027-01-10T12:00:00+01:00';
+    assert.equal(unpackIndex(packed.membres, packed.parts).products[0].card.leadTimeLabel, '10–14 jours ouvrés');
+  } finally { process.env.MIKADO_CLOCK = prev; }
 });
