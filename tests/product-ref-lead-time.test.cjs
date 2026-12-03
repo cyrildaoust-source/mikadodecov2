@@ -1,3 +1,4 @@
+process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 // Cartes de recommandation (mapProductRef) : le délai suit la même résolution que la fiche (ADR 0015).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

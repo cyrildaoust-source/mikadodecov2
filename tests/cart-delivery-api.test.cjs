@@ -1,3 +1,4 @@
+process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const realFetch = global.fetch;
@@ -68,7 +69,7 @@ test('emballage cadeau : retiré par Cyril le 20 octobre 2026 — un `giftWrap` 
     assert.equal(response.status, 200);
     assert.equal(captured.attributes.find(a => a.key === 'Emballage cadeau'), undefined);
     assert.doesNotMatch(captured.note || '', /[Ee]mballage/);
-  } finally { delete process.env.MIKADO_CLOCK; }
+  } finally { process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00'; }
 });
 test('panne Shopify sur /api/cart/delivery : 503 (pas une faute client 400) ; un panier invalide reste 400 — audit du 20 octobre 2026', async () => {
   failStock = true;
