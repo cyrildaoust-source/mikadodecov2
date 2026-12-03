@@ -107,3 +107,18 @@ test('fêtes 2026 : +10 jours ouvrés sur les articles à commander entre le 03/
   assert.equal(leadTimeFor({ tags: ['delai-long'], at: during }).label, 'délai sur demande');
   assert.equal(leadTimeFor({ leadTime: 'sur demande', at: during }).label, 'délai sur demande');
 });
+
+test('l\'index du catalogue ne garde jamais un délai figé : il est recalculé à la lecture', () => {
+  const { packIndex, unpackIndex } = require('../lib/catalog-index');
+  const card = { id: 'p1', handle: 'h', brand: 'HKliving', collections: [], tags: [], leadTime: '', leadTimeLabel: 'figé', longDelay: true, images: [], variants: [] };
+  const packed = packIndex({ version: 1, builtAt: 0, members: {}, products: [{ card, variants: [] }] });
+  const prev = process.env.MIKADO_CLOCK;
+  try {
+    process.env.MIKADO_CLOCK = '2026-12-15T12:00:00+01:00';
+    const during = unpackIndex(packed.membres, packed.parts).products[0].card;
+    assert.equal(during.leadTimeLabel, '4–5 semaines');
+    assert.equal(during.longDelay, false);
+    process.env.MIKADO_CLOCK = '2027-01-10T12:00:00+01:00';
+    assert.equal(unpackIndex(packed.membres, packed.parts).products[0].card.leadTimeLabel, '10–14 jours ouvrés');
+  } finally { process.env.MIKADO_CLOCK = prev; }
+});
