@@ -31,10 +31,12 @@ export interface FilterNode {
   variants: { edges: { node: FilterVariantNode }[] };
 }
 // Carte d'une fiche dans l'index : la fiche du site, sans le texte ni l'image brute une fois empaquetée.
-export type CatalogCard = Omit<Product, 'firstImageRaw' | 'description'> & Partial<Pick<Product, 'firstImageRaw' | 'description'>>;
+// SKU absent des fiches relues de l'index empaqueté (packIndex le retire).
+export type CardVariant = Omit<ProductVariant, 'sku'> & { sku?: string };
+export type CatalogCard = Omit<Product, 'firstImageRaw' | 'description' | 'variants'> & Partial<Pick<Product, 'firstImageRaw' | 'description'>> & { variants: CardVariant[] };
 export type MeasureKey = 'seat_height_cm' | 'width_cm' | 'depth_cm' | 'height_cm';
 export type Measurement = { value: number; source: string };
-export type FilterVariant = ProductVariant & {
+export type FilterVariant = CardVariant & {
   searchFacts: string | null;
   finishLabel: string;
   appearance: string[];

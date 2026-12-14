@@ -1,13 +1,12 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // Données structurées Product/Offer d'une fiche, rendues côté serveur.
 // L'offre décrit la variante affichée : même prix, prix barré et disponibilité que la page, et porte
 // les conditions de livraison et de retour communes à toutes les fiches (data/offer-policy.json,
 // tirées des CGV) : Google les exige pour reconnaître une « fiche de marchand » complète.
-import fs from 'node:fs';
-import path from 'node:path';
-import { DATA_DIR } from './paths.ts';
-const POLICY = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'offer-policy.json'), 'utf8'));
-const SCHEMA = (name) => 'https://schema.org/' + name;
+import policy from '../data/offer-policy.json' with { type: 'json' };
+import type { Product, ProductVariant } from './shopify/product-mapper.ts';
+
+const POLICY = policy;
+const SCHEMA = (name: string): string => 'https://schema.org/' + name;
 
 // Livraison : un tarif unique vers un seul pays (CGV art. 4).
 function shippingDetails(p = POLICY.shipping) {
@@ -30,7 +29,7 @@ function merchantReturnPolicy(r = POLICY.returns) {
 }
 
 // GTIN-8, 12, 13 ou 14 avec clé de contrôle valide ; sinon rien (jamais de code approximatif).
-function validGtin(code) {
+function validGtin(code: unknown): string {
   const digits = String(code || '').replace(/\s+/g, '');
   if (!/^(\d{8}|\d{12,14})$/.test(digits)) return '';
   const body = digits.slice(0, -1).split('').reverse();
@@ -38,7 +37,9 @@ function validGtin(code) {
   return (10 - (sum % 10)) % 10 === Number(digits.at(-1)) ? digits : '';
 }
 
-function productJsonLd(product, variant, { url, image, seller }) {
+type JsonLdProduct = Pick<Product, 'name' | 'brand' | 'description' | 'priceMin' | 'inStock' | 'available'>;
+type JsonLdVariant = Pick<ProductVariant, 'price' | 'compareAtPrice' | 'qty' | 'available' | 'barcode' | 'sku'>;
+function productJsonLd(product: JsonLdProduct, variant: JsonLdVariant | null | undefined, { url, image, seller }: { url: string; image?: string | null; seller?: string | null }) {
   const price = variant ? variant.price : product.priceMin;
   const was = variant?.compareAtPrice;
   const inStock = variant ? (typeof variant.qty === 'number' && variant.qty > 0) : product.inStock;

@@ -1,34 +1,63 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 import collectionHeroes from '../data/collection-heroes.json' with { type: 'json' };
 import brandHeroManifest from '../data/brand-heroes.json' with { type: 'json' };
-const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+import { escapeHtml } from './html.ts';
 
-function position(value, fallback = '50% 50%') {
-  return /^(?:100|\d{1,2})% (?:100|\d{1,2})%$/.test(value) ? value : fallback;
+// Photo éditoriale (data/collection-heroes.json, data/brand-heroes.json, data/catalog-landing.json).
+export interface EditorialPhoto {
+  image: string;
+  alt: string;
+  width: number;
+  height: number;
+  position?: string;
+  mobilePosition?: string;
+}
+interface BrandPhoto extends Partial<EditorialPhoto> {
+  status: string;
+  kind?: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+export interface Hero {
+  brand: boolean;
+  editorial: true;
+  candidate?: boolean;
+  srcset: string;
+  img: string;
+  width: number;
+  height: number;
+  alt: string;
+  style: string;
+}
+const COLLECTION_HEROES: Record<string, EditorialPhoto> = collectionHeroes;
+const BRAND_HEROES: Record<string, BrandPhoto> = brandHeroManifest.heroes;
+
+function position(value: string | undefined, fallback = '50% 50%'): string {
+  return value !== undefined && /^(?:100|\d{1,2})% (?:100|\d{1,2})%$/.test(value) ? value : fallback;
 }
 
 // Les réglages sont limités aux photos éditoriales, sans toucher aux cartes produit.
-function photoStyle(photo = {}) {
+function photoStyle(photo: Pick<EditorialPhoto, 'position' | 'mobilePosition'> = {}): string {
   const desktop = position(photo.position);
   return `--photo-position:${desktop};--photo-position-mobile:${position(photo.mobilePosition, desktop)}`;
 }
 
-function imageAtWidth(image, width) {
+function imageAtWidth(image: string, width: number): string {
   if (!image.startsWith('https://cdn.shopify.com/')) return image;
   const url = new URL(image);
-  url.searchParams.set('width', width);
+  url.searchParams.set('width', String(width));
   url.searchParams.set('format', 'webp');
   return url.href;
 }
 
-function collectionHero(handle) {
-  const photo = Object.hasOwn(collectionHeroes, handle) ? collectionHeroes[handle] : null;
+function collectionHero(handle: string): Hero | null {
+  const photo = Object.hasOwn(COLLECTION_HEROES, handle) ? COLLECTION_HEROES[handle] ?? null : null;
   return editorialHero(photo);
 }
 
-function brandHero(handle, { includeCandidates = false } = {}) {
-  const photo = Object.hasOwn(brandHeroManifest.heroes, handle)
-    ? brandHeroManifest.heroes[handle]
+function brandHero(handle: string, { includeCandidates = false } = {}): Hero | null {
+  const photo = Object.hasOwn(BRAND_HEROES, handle)
+    ? BRAND_HEROES[handle] ?? null
     : null;
   if (!photo || (photo.status !== 'qualified' && !includeCandidates)) return null;
   if (photo.kind === 'local') {
@@ -45,11 +74,11 @@ function brandHero(handle, { includeCandidates = false } = {}) {
       style: photoStyle(photo),
     };
   }
-  const hero = editorialHero(photo);
+  const hero = photo.image === undefined ? null : editorialHero({ ...photo, image: photo.image });
   return hero ? { ...hero, brand: true, candidate: photo.status !== 'qualified' } : null;
 }
 
-function editorialHero(photo) {
+function editorialHero(photo: EditorialPhoto | null | undefined): Hero | null {
   if (!photo) return null;
   const widths = [800, 1200, 1600, 2000].filter(width => width < photo.width);
   widths.push(photo.width);
@@ -62,7 +91,7 @@ function editorialHero(photo) {
   };
 }
 
-function injectCollectionHero(html, hero) {
+function injectCollectionHero(html: string, hero: Hero | null): string {
   if (!hero) return html;
   const seed = JSON.stringify(hero).replace(/</g, '\\u003c');
   const dimensions = hero.width && hero.height ? ` width="${hero.width}" height="${hero.height}"` : '';

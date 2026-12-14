@@ -1,19 +1,22 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 import { variantPresentation } from './catalog-filters.ts';
+import type { Product, ProductVariant } from './shopify/product-mapper.ts';
 
 // Choix stable parmi les seules variantes remisées : disponible, en stock,
 // puis prix le plus bas. À prix égal, conserver la finition éditoriale actuelle.
-function promotionVariantCard(product) {
-  const discounted = (product.variants || []).filter(v => v.id
-    && Number.isFinite(v.price) && v.price >= 0
-    && Number.isFinite(v.compareAtPrice) && v.compareAtPrice > v.price);
+type Discounted = ProductVariant & { compareAtPrice: number };
+const isDiscounted = (v: ProductVariant): v is Discounted => Boolean(v.id)
+  && Number.isFinite(v.price) && v.price >= 0
+  && v.compareAtPrice !== null && Number.isFinite(v.compareAtPrice) && v.compareAtPrice > v.price;
+function promotionVariantCard(product: Product) {
+  const discounted = (product.variants || []).filter(isDiscounted);
   if (!discounted.length) return product; // Les offres conditionnelles gardent leur propre affichage.
-  const stock = v => typeof v.qty === 'number' && v.qty > 0;
+  const stock = (v: ProductVariant): boolean => typeof v.qty === 'number' && v.qty > 0;
   const chosen = discounted.sort((a, b) => Number(b.available === true) - Number(a.available === true)
     || Number(stock(b)) - Number(stock(a))
     || a.price - b.price
     || Number(b.id === product.variantId) - Number(a.id === product.variantId)
     || a.id.localeCompare(b.id))[0];
+  if (!chosen) return product;
   let image = chosen.image;
   if (image) {
     try {

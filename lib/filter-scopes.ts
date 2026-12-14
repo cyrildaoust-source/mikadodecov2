@@ -1,4 +1,3 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // Pages dotées des filtres « Filtrer et trier » du pilote Chaises.
 // - Sous-catégories du méga menu : depuis le 24 septembre 2026.
 // - Familles (dont Jardin et Assises) et catalogue complet : demande du propriétaire
@@ -10,18 +9,72 @@
 import navigationData from '../v3/navigation-data.json' with { type: 'json' };
 import megaMenuBrands from '../v3/mega-menu-brands.json' with { type: 'json' };
 import designersData from '../v3/designers-data.json' with { type: 'json' };
-const collections = {
+interface NavCollection {
+  label: string;
+  kind: string;
+  parent?: string;
+}
+const collections: Record<string, NavCollection | undefined> = {
   ...navigationData.collections,
   ...Object.fromEntries(megaMenuBrands.brands.map(b => [b.href.split('/').pop(), { label: b.name, kind: 'brand' }])),
 };
 import families from '../data/family-pages.json' with { type: 'json' };
 import landing from '../data/catalog-landing.json' with { type: 'json' };
 import giftIdeas from '../data/gift-ideas.json' with { type: 'json' };
-const designers = Object.fromEntries(designersData.designers.filter(d => d.slug && !d.hidden).map(d => [d.slug, d]));
+interface Designer {
+  name: string;
+  slug: string;
+  tags?: string[];
+  bio?: string;
+  hidden?: boolean;
+}
+const designers: Record<string, Designer> = Object.fromEntries(designersData.designers.filter((d: Designer) => d.slug && !d.hidden).map(d => [d.slug, d]));
+const familyPages: Record<string, { gridTitle?: string; description?: string } | undefined> = families;
 import { tableSources, isOutdoor } from './table-collections.ts';
 import { isPromoTagged } from './promo-tags.ts';
-import { slug } from './catalog-filters.ts';
+import { slug, type CatalogCard, type Sort } from './catalog-filters.ts';
 import { brandText } from './brand-texts.ts';
+
+export interface Category {
+  value: string;
+  label: string;
+}
+// Appartenance d'une page aux fiches de l'index : la part qui distingue les sortes de pages.
+type Membership =
+  | { kind: 'subcategory' | 'family'; members: string; accept?: string | null }
+  | { kind: 'catalogue' | 'gifts' | 'promotions'; members: null }
+  | { kind: 'collection'; collectionKind: string; members: string; vendor?: string }
+  | { kind: 'designer'; tags: string[]; fixed: { designer: string }; members?: undefined }
+  | { kind: 'tagged'; words: string[]; members?: undefined };
+// Textes et réglages de la page filtrée (generic) ; une rubrique de mots de tags (tagged) n'en a pas.
+interface PageOptions {
+  basePath: string;
+  heading: string;
+  sub: string;
+  formLabel: string;
+  sortLabel: string;
+  empty: string;
+  all: string;
+  unavailable: string;
+  fallback: 'collection' | 'legacy' | null;
+  ogTitle: string;
+  ogDescription: string;
+  popLabel: string;
+  sortOptions: [Sort, string][];
+  discountBands: number[];
+  priceBands: { label: string; min: number | null; max: number | null }[];
+  categories: Category[];
+  categoryKind: 'family';
+  order: 'families' | 'mix' | 'collection';
+  preferDiscount: boolean;
+  defaultSort: Sort;
+}
+export type FilterScope = { handle: string; label: string } & Membership & Partial<PageOptions>;
+// Page filtrée complète : ses textes sont tous présents.
+export type PageScope = { handle: string; label: string } & Membership & Pick<PageOptions, 'basePath' | 'heading' | 'sub' | 'formLabel' | 'sortLabel' | 'empty' | 'all' | 'unavailable'> & Partial<PageOptions>;
+// Portée minimale d'une valeur du filtre Catégorie.
+export type MemberScope = FilterScope | { handle: string; kind: 'subcategory'; members: string; accept?: null; label?: undefined };
+type MembersOf = (handle: string | null | undefined) => Set<string> | null;
 
 // Canapés : 712 modèles, environ 11 s de lecture directe (mesure du 24 septembre) ;
 // les tables suivent leurs règles intérieur/extérieur. Filtrés via l'index uniquement.
@@ -29,27 +82,27 @@ const INDEX_ONLY = new Set(['canapes']);
 const COLLECTION_KINDS = new Set(['brand', 'range', 'selection']);
 const INTERNAL = new Set(['featured', 'frontpage', 'all']);
 
-const CHAIRS = {
+const CHAIRS: PageScope = {
   handle: 'chaises', kind: 'subcategory', members: 'chaises', label: 'Chaises', basePath: '/collections/chaises', fallback: 'collection',
   heading: 'Trouvez votre chaise', sub: 'Des matières, des lignes et des couleurs pour trouver la vôtre.',
   formLabel: 'Filtrer les chaises', sortLabel: 'Trier les chaises', empty: 'Aucune chaise ne correspond à ces filtres.', all: 'Voir toutes les chaises',
   unavailable: 'Impossible de charger les chaises pour le moment.',
 };
-const FAMILY_HEADINGS = { sieges: 'Toutes les assises', outdoor: 'Tous les produits jardin' };
+const FAMILY_HEADINGS: Record<string, string> = { sieges: 'Toutes les assises', outdoor: 'Tous les produits jardin' };
 
-const subcategoriesOf = family => Object.entries(collections)
-  .filter(([, c]) => c.kind === 'subcategory' && c.parent === family)
-  .map(([value, c]) => ({ value, label: c.label }));
+const subcategoriesOf = (family: string): Category[] => Object.entries(collections)
+  .flatMap(([value, c]) => (c?.kind === 'subcategory' && c.parent === family ? [{ value, label: c.label }] : []));
 
 // Titre de la grille d'une sous-catégorie : « Notre sélection de fauteuils » (jamais « Tout le catalogue » sur une
 // page qui n'en montre qu'une partie, Cyril, 22 octobre 2026).
-function selectionHeading(label) {
+function selectionHeading(label: string): string {
   if (/^salle de bain$/i.test(label)) return 'Notre sélection pour la salle de bain';
   const words = label.charAt(0).toLowerCase() + label.slice(1);
   return (/^[aeiouyéèêàâîôû]/i.test(words) ? 'Notre sélection d’' : 'Notre sélection de ') + words;
 }
 
-function generic(handle, label, extra) {
+type GenericExtra = Membership & Partial<PageOptions> & Partial<Pick<PageScope, 'heading' | 'sub' | 'formLabel' | 'sortLabel' | 'empty' | 'all' | 'unavailable' | 'basePath'>>;
+function generic(handle: string, label: string, extra: GenericExtra): PageScope {
   return {
     handle, label, basePath: '/collections/' + handle,
     heading: 'Tous les modèles', sub: 'Mobilier de design, choisi pièce par pièce.',
@@ -61,12 +114,13 @@ function generic(handle, label, extra) {
   };
 }
 
+const CATALOGUE_CATEGORIES: Category[] = landing.categories.map(c => ({ value: c.handle, label: c.title }));
 const CATALOGUE = generic('catalogue', landing.title, {
   kind: 'catalogue', basePath: '/produits.html', fallback: 'legacy', members: null, order: 'families',
   heading: 'Tout le catalogue', sub: landing.description,
   formLabel: 'Filtrer le catalogue', sortLabel: 'Trier le catalogue', all: 'Voir tout le catalogue',
   popLabel: 'Notre sélection',   // familles en alternance, pas un classement des ventes
-  categories: landing.categories.map(c => ({ value: c.handle, label: c.title })),
+  categories: CATALOGUE_CATEGORIES,
   ogTitle: 'Mobilier & objets de design · Mikado Deco', ogDescription: landing.description,
 });
 
@@ -74,17 +128,17 @@ const CATALOGUE = generic('catalogue', landing.title, {
 // portant un tag cadeau de l'importateur (mot `cadeau`/`cadeaux` dans le tag : cadeau, idee-cadeau,
 // cadeau-design, coffret-cadeau, cadeau-enfant…) ou le tag `noel`. Rubriques « pour qui, pour quoi »
 // (data/gift-ideas.json) = familles ou sélections du site, ou des mots de tags (« Pour les enfants »).
-const tagWords = tag => String(tag || '').toLowerCase().split('-');
-const hasWord = (tags, words) => (tags || []).some(tag => tagWords(tag).some(word => words.includes(word)));
+const tagWords = (tag: unknown): string[] => String(tag || '').toLowerCase().split('-');
+const hasWord = (tags: readonly string[] | null | undefined, words: readonly string[]): boolean => (tags || []).some(tag => tagWords(tag).some(word => words.includes(word)));
 const GIFT_WORDS = ['cadeau', 'cadeaux'];
 const GIFT_TAGS = ['noel'];
-const isGiftIdea = card => hasWord(card.tags, GIFT_WORDS) || (card.tags || []).some(tag => GIFT_TAGS.includes(String(tag).toLowerCase()));
-const TAGGED = Object.fromEntries(giftIdeas.categories.filter(c => Array.isArray(c.tags) && c.tags.length)
-  .map(c => [c.value, { handle: c.value, kind: 'tagged', label: c.label, words: c.tags.map(w => String(w).toLowerCase()) }]));
+const isGiftIdea = (card: Pick<CatalogCard, 'tags'>): boolean => hasWord(card.tags, GIFT_WORDS) || (card.tags || []).some(tag => GIFT_TAGS.includes(String(tag).toLowerCase()));
+const TAGGED: Record<string, FilterScope> = Object.fromEntries(giftIdeas.categories.flatMap((c): [string, FilterScope][] => (Array.isArray(c.tags) && c.tags.length
+  ? [[c.value, { handle: c.value, kind: 'tagged', label: c.label, words: c.tags.map(w => String(w).toLowerCase()) }]] : [])));
 const GIFTS = generic(giftIdeas.handle, giftIdeas.title, {
   kind: 'gifts', members: null, fallback: null, categoryKind: 'family', order: 'mix',
   // Les remises en tête et la finition remisée sur la carte ; les tranches de budget aussi dans le filtre Prix.
-  preferDiscount: true, priceBands: giftIdeas.bands.map(b => ({ label: b.label, min: b.min ?? null, max: b.max ?? null })),
+  preferDiscount: true, priceBands: giftIdeas.bands.map((b: { label: string; min?: number; max?: number }) => ({ label: b.label, min: b.min ?? null, max: b.max ?? null })),
   heading: 'Toutes les idées cadeaux', sub: giftIdeas.description,
   formLabel: 'Filtrer les idées cadeaux', sortLabel: 'Trier les idées cadeaux', all: 'Voir toutes les idées cadeaux',
   empty: 'Aucune idée cadeau ne correspond à ces filtres.', unavailable: 'Impossible de charger les idées cadeaux pour le moment.',
@@ -100,7 +154,7 @@ const GIFTS = generic(giftIdeas.handle, giftIdeas.title, {
 // la collection, toujours dans la page filtrable.
 const PROMOTIONS = generic('promotions', 'Promotions', {
   kind: 'promotions', members: null, fallback: 'collection', categoryKind: 'family', order: 'mix', preferDiscount: true,
-  categories: CATALOGUE.categories,
+  categories: CATALOGUE_CATEGORIES,
   // Tuiles par famille (comptes réels), raccourcis par tranche de remise. Grille mélangée par défaut, marques en alternance
   // et ordre stable (Cyril, 21/10 : plutôt qu'ouvrir sur la plus forte remise) ; « Plus forte remise » reste un tri au choix.
   discountBands: [20, 30, 50],
@@ -115,22 +169,22 @@ const PROMOTIONS = generic('promotions', 'Promotions', {
 
 // Pages créateurs (/produits.html?designer=<slug>) : pièces portant ses tags,
 // rendues par le serveur depuis l'index, avec les familles pour catégories.
-function designerScope(slug) {
-  const d = Object.hasOwn(designers, slug) ? designers[slug] : null;
+function designerScope(slug: string): PageScope | null {
+  const d = Object.hasOwn(designers, slug) ? designers[slug] ?? null : null;
   if (!d || !Array.isArray(d.tags) || !d.tags.length) return null;
   return generic('designer:' + slug, d.name, {
     kind: 'designer', basePath: '/produits.html', fixed: { designer: slug }, tags: d.tags, fallback: 'legacy',
-    categories: CATALOGUE.categories, categoryKind: 'family',
+    categories: CATALOGUE_CATEGORIES, categoryKind: 'family',
     heading: 'Les pièces de ' + d.name, sub: d.bio || '',
     ogTitle: d.name + ' · Mikado Deco',
     ogDescription: d.bio || `Les pièces signées ${d.name} chez Mikado Deco. Retrait à Uccle, livraison en Belgique.`,
   });
 }
-function filterScope(handle) {
+function filterScope(handle: string): FilterScope | null {
   if (handle === 'chaises') return CHAIRS;
   if (handle === GIFTS.handle) return GIFTS;
   if (handle === PROMOTIONS.handle) return PROMOTIONS;
-  if (Object.hasOwn(TAGGED, handle)) return TAGGED[handle];
+  if (Object.hasOwn(TAGGED, handle)) return TAGGED[handle] ?? null;
   if (handle.startsWith('designer:')) return designerScope(handle.slice(9));
   if (handle === 'catalogue') return CATALOGUE;
   const c = collections[handle];
@@ -139,12 +193,12 @@ function filterScope(handle) {
     const label = c.label;
     return generic(handle, label, {
       kind: 'family', fallback: 'legacy', members: handle,
-      heading: families[handle]?.gridTitle || FAMILY_HEADINGS[handle] || 'Tous les modèles',
-      sub: families[handle]?.description || '',
+      heading: familyPages[handle]?.gridTitle || FAMILY_HEADINGS[handle] || 'Tous les modèles',
+      sub: familyPages[handle]?.description || '',
       categories: subcategoriesOf(handle),
       // Assises : sans le mobilier de jardin classé dans la collection (règle de la liste d'origine).
       accept: handle === 'sieges' ? 'indoor-seating' : handle === 'tables' ? 'indoor-tables' : null,
-      ogDescription: families[handle]?.description || '',
+      ogDescription: familyPages[handle]?.description || '',
     });
   }
   // Marques, gammes, créateurs et sélections : rendus complets par le serveur depuis
@@ -157,8 +211,8 @@ function filterScope(handle) {
       // Marque sans collection Shopify (Hartô, Missoni… 30 octobre 2026) : ses fiches, par le fournisseur.
       ...(c.kind === 'brand' ? { vendor: handle } : {}),
       // Texte de marque tenu par le site (data/brand-texts.json) quand Shopify n'en a pas.
-      ...(c.kind === 'brand' && brandText(handle) ? { sub: brandText(handle).intro, ogDescription: brandText(handle).intro } : {}),
-      categories: CATALOGUE.categories, categoryKind: 'family',
+      ...brandIntro(c.kind, handle),
+      categories: CATALOGUE_CATEGORIES, categoryKind: 'family',
       popLabel: handle === 'nouveautes' ? 'Les plus récents' : 'Notre sélection',
       heading: handle === 'nouveautes' ? 'Toutes les nouveautés' : 'Tous les modèles',
     });
@@ -172,18 +226,25 @@ function filterScope(handle) {
   });
 }
 
+// Texte de marque tenu par le site : sous-titre et description de la page.
+function brandIntro(kind: string, handle: string): { sub?: string; ogDescription?: string } {
+  const intro = kind === 'brand' ? brandText(handle)?.intro : undefined;
+  return intro === undefined ? {} : { sub: intro, ogDescription: intro };
+}
+
 // Règles d'appartenance, appliquées aux fiches de l'index (tags, collections, type).
-function acceptProduct(scope, card, membersOf) {
+function acceptProduct(scope: MemberScope, card: Pick<CatalogCard, 'id' | 'tags' | 'brand' | 'productType' | 'collections'>, membersOf: MembersOf): boolean {
   if (scope.kind === 'promotions') return isPromoTagged(card.tags);
-  if (scope.kind === 'designer') return (card.tags || []).some(tag => scope.tags.includes(tag));
+  if (scope.kind === 'designer') { const tags = scope.tags; return (card.tags || []).some(tag => tags.includes(tag)); }
   if (scope.kind === 'gifts') return isGiftIdea(card);
   if (scope.kind === 'tagged') return hasWord(card.tags, scope.words);
-  if (scope.vendor && !membersOf(scope.members)) return slug(card.brand) === scope.vendor;
+  if (scope.kind === 'collection' && scope.vendor && !membersOf(scope.members)) return slug(card.brand) === scope.vendor;
+  if (scope.kind !== 'subcategory' && scope.kind !== 'family') return true;
   if (!scope.accept) return true;
   if (scope.accept === 'indoor-seating') return !(card.tags || []).includes('exterieur') || (card.tags || []).includes('interieur');
-  if (scope.accept === 'indoor-tables') return tableSources('tables')[0].accept(card);
+  if (scope.accept === 'indoor-tables') return tableSources('tables')?.[0]?.accept(card) ?? false;
   if (scope.accept.startsWith('table:')) {
-    const sources = tableSources(scope.accept.slice(6));
+    const sources = tableSources(scope.accept.slice(6)) || [];
     return sources.some(source => membersOf(source.handle)?.has(card.id) && source.accept(card));
   }
   return true;
@@ -191,18 +252,22 @@ function acceptProduct(scope, card, membersOf) {
 // Une famille réunit sa collection Shopify et ses sous-catégories du menu : les
 // collections familles sont incomplètes (24 septembre : Assises sans aucun des 712
 // canapés, Tables sans table basse). La première source est obligatoire.
-const familyUnion = family => [family, ...subcategoriesOf(family).map(c => c.value)];
+const familyUnion = (family: string): string[] => [family, ...subcategoriesOf(family).map(c => c.value)];
 // Tables outdoor : complétée par les tables extérieures de la collection Tables.
-const memberSources = scope => scope.accept?.startsWith('table:') ? tableSources(scope.accept.slice(6)).map(s => s.handle)
-  : scope.kind === 'family' ? familyUnion(scope.handle) : scope.members ? [scope.members] : [];
+const tableAccept = (scope: MemberScope): string | null => ((scope.kind === 'subcategory' || scope.kind === 'family') && scope.accept?.startsWith('table:') ? scope.accept.slice(6) : null);
+const memberSources = (scope: MemberScope): string[] => {
+  const table = tableAccept(scope);
+  return table !== null ? (tableSources(table) || []).map(s => s.handle)
+    : scope.kind === 'family' ? familyUnion(scope.handle) : scope.members ? [scope.members] : [];
+};
 // Valeur du filtre Catégorie : une sous-catégorie (familles) ou une famille entière,
 // avec ses règles (catalogue), pour afficher les mêmes nombres que la page famille.
-const categoryScope = (scope, value) => scope.kind === 'catalogue' || scope.categoryKind === 'family' ? filterScope(value) : { handle: value, kind: 'subcategory', members: value };
+const categoryScope = (scope: FilterScope, value: string): MemberScope | null => scope.kind === 'catalogue' || scope.categoryKind === 'family' ? filterScope(value) : { handle: value, kind: 'subcategory', members: value };
 
 // Collections dont l'index doit porter les membres : les pages définies par des règles (promotions) n'en ont pas.
-const filterScopeHandles = () => ['chaises', ...Object.keys(collections).filter(h => h !== 'chaises' && filterScope(h)?.members)];
+const filterScopeHandles = (): string[] => ['chaises', ...Object.keys(collections).filter(h => h !== 'chaises' && filterScope(h)?.members)];
 // Collections dont l'index commun doit connaître les membres.
-const indexedCollections = () => [...new Set([...filterScopeHandles(), ...CATALOGUE.categories.map(c => c.value)])];
+const indexedCollections = (): string[] => [...new Set([...filterScopeHandles(), ...CATALOGUE_CATEGORIES.map(c => c.value)])];
 
 // Une collection Shopify de créateur (navigation kind « designer ») qui a sa page créateur sur le site :
 // l'adresse de la collection renvoie vers la page créateur, qui fait foi (Cyril, 21 octobre 2026 : deux pages
@@ -211,13 +276,13 @@ const indexedCollections = () => [...new Set([...filterScopeHandles(), ...CATALO
 // n'a pas de sens »). Les anciennes collections Shopify de créateurs ne sont plus des pages du site : leur adresse renvoie
 // (301) vers la page créateur, ou vers la liste des designers quand le créateur n'a pas de page (Pierre Paulin, aucune pièce).
 // Le renvoi garde les liens et le référencement déjà acquis ; les collections elles-mêmes sont à supprimer côté Shopify.
-const DESIGNER_COLLECTIONS = {
+const DESIGNER_COLLECTIONS: Record<string, string | null> = {
   'verner-panton': 'verner-panton', 'alvar-aalto': 'alvar-aalto', 'jean-prouve': 'jean-prouve',
   'julien-de-smedt': 'julien-de-smedt', 'charles-ray-eames': 'charles-ray-eames', 'pascal-mourgue': 'pascal-mourgue',
   'achille-castiglioni': 'achille-castiglioni', 'hella-jongerius': 'hella-jongerius', 'hans-wegner': 'hans-j-wegner',
   'pierre-paulin': null,
 };
-function designerPageFor(handle) {
+function designerPageFor(handle: string): string | null {
   if (!Object.hasOwn(DESIGNER_COLLECTIONS, handle)) return null;
   const slug = DESIGNER_COLLECTIONS[handle];
   return slug && Object.hasOwn(designers, slug) ? '/produits.html?designer=' + encodeURIComponent(slug) : '/designers.html';

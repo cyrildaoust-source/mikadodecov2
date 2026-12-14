@@ -1,17 +1,24 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 import landing from '../data/catalog-landing.json' with { type: 'json' };
 import { renderCategoryRail, cardSeed } from './family-pages.ts';
 import { editorialHero, injectCollectionHero } from './editorial-media.ts';
-const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+import { escapeHtml } from './html.ts';
+import type { SeedSource } from './family-pages.ts';
 
 // Les vues Mobilier partagent leur modèle, avec une présentation compacte dès
 // la page 2. Marques, recherche et créateurs conservent leur propre en-tête.
-function isCatalogLanding(query = {}) {
+function isCatalogLanding(query: Record<string, unknown> = {}): boolean {
   return !query.brand && !query.designer && !query.q && (!query.coll || query.coll === 'all');
 }
 
-function renderCatalogLanding(template, { iconItems = [], iconCards = '', discoveryHidden = false, continuation = false } = {}) {
+interface LandingRender {
+  iconItems?: readonly SeedSource[];
+  iconCards?: string;
+  discoveryHidden?: boolean;
+  continuation?: boolean;
+}
+function renderCatalogLanding(template: string, { iconItems = [], iconCards = '', discoveryHidden = false, continuation = false }: LandingRender = {}): string {
   const hero = editorialHero(landing.hero);
+  if (!hero) throw new Error('Catalogue : photo du bandeau absente de data/catalog-landing.json');
   const html = injectCollectionHero(template, hero);
   return html.replace('<main id="contenu">', `<main id="contenu" class="fam" data-catalogue-landing${continuation ? ' data-catalogue-continuation' : ''}>`)
     .replace(/<section class="subhero[^\"]*">[\s\S]*?<\/section>/, () => `<section class="fam-hero" aria-labelledby="catalogue-title">
