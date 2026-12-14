@@ -24,11 +24,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];
   },
+  // Les barres finales restent à Express (404, redirections) : Next ne redirige pas lui-même.
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     return {
       beforeFiles: [],
       afterFiles: [],
-      fallback: [{ source: '/:path*', destination: '/api/legacy' }],
+      // Sur Vercel, le paramètre de la source est ajouté à l'URL (`?__legacyPath=…`) ;
+      // src/pages/api/legacy.ts le retire avant de passer la requête à Express.
+      fallback: [{ source: '/:__legacyPath*', destination: '/api/legacy' }],
     };
   },
 };

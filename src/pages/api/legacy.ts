@@ -18,7 +18,18 @@ function dropOwnKeys(target: object, keys: readonly string[]): void {
   }
 }
 
+// Paramètre de la réécriture de repli (next.config.ts), ajouté à l'URL par le routage de Vercel.
+const REWRITE_PARAM = '__legacyPath';
+
+export function withoutRewriteParam(url: string): string {
+  const queryStart = url.indexOf('?');
+  if (queryStart < 0) return url;
+  const kept = url.slice(queryStart + 1).split('&').filter((pair) => pair !== '' && pair.split('=')[0] !== REWRITE_PARAM);
+  return url.slice(0, queryStart) + (kept.length ? '?' + kept.join('&') : '');
+}
+
 export default function handler(req: IncomingMessage, res: ServerResponse): void {
+  if (req.url) req.url = withoutRewriteParam(req.url);
   dropOwnKeys(req, NEXT_REQUEST_KEYS);
   dropOwnKeys(res, NEXT_RESPONSE_KEYS);
   legacyApp(req, res);

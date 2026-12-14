@@ -29,7 +29,9 @@ test('vercel.json : projet Next.js, build qui produit public/, fonction avec ses
   assert.ok(functionFiles.exclude.includes('v3/images/**') && functionFiles.exclude.includes('v3/fonts/**'), 'images et polices servies par le CDN depuis public/, jamais lues par le serveur : hors de la fonction (−163 Mo)');
   const nextConfig = readFileSync(join(ROOT, 'next.config.ts'), 'utf8');
   assert.match(nextConfig, /next\.function-files\.json/, 'next.config.ts lit la liste des fichiers de la fonction');
-  assert.match(nextConfig, /fallback: \[\{ source: '\/:path\*', destination: '\/api\/legacy' \}\]/, 'toute URL non servie par Next retombe sur Express');
+  assert.match(nextConfig, /fallback: \[\{ source: '\/:__legacyPath\*', destination: '\/api\/legacy' \}\]/, 'toute URL non servie par Next retombe sur Express');
+  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'api', 'legacy.ts'), 'utf8'), /const REWRITE_PARAM = '__legacyPath'/, 'le repli retire le paramètre de réécriture avant Express');
+  assert.match(nextConfig, /skipTrailingSlashRedirect: true/, 'les barres finales restent à Express');
 });
 
 test('vercel.json : en-têtes de sécurité et cache des médias ; le routage vers le serveur est fait par Next', () => {
