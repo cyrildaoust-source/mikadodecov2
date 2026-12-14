@@ -1,29 +1,12 @@
 // Constantes et réglages du site (origine, gabarits, familles riches, campagnes, pages SSR).
 // Extrait de server.js (phase 1 du plan d'architecture, octobre 2026) — code déplacé, pas réécrit.
-import fs from 'node:fs';
-import path from 'node:path';
-import { DATA_DIR, V3_DIR } from './paths.ts';
+import pagesManifest from '../data/pages.manifest.json' with { type: 'json' };
+import campaigns from '../data/campaigns.json' with { type: 'json' };
 
 // Inventaire des pages HTML (une seule source, aussi lue par scripts/build.mjs pour savoir
 // quoi publier en statique) : rôle, servie avec le chrome ou non, header solide, nav active.
-// Champs documentés dans `_fields` du manifeste.
-export interface ManifestPage {
-  file: string;
-  role: 'page' | 'template' | 'stub';
-  ssr?: boolean;
-  hero?: boolean;
-  active?: string;
-  priority?: number | string;
-  next?: boolean;
-  index?: boolean;
-  generated?: 'legal';
-  dir?: 'templates';
-}
-export interface PagesManifest {
-  pages: ManifestPage[];
-  aliases: Record<string, string>;
-}
-const PAGES_MANIFEST: PagesManifest = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'pages.manifest.json'), 'utf8'));
+const PAGES_MANIFEST = pagesManifest;
+export type ManifestPage = (typeof pagesManifest.pages)[number];
 const PAGES = new Map(PAGES_MANIFEST.pages.map((p) => [p.file, p]));
 
 const PORT = process.env.PORT || 4000;
@@ -50,23 +33,7 @@ const BRAND_HERO_REVIEW = process.env.BRAND_HERO_REVIEW === '1';
 // As soon as Shopify publishes the products, the regular query below replaces
 // this empty state with the usual product cards and configurators.
 // Source unique : data/campaigns.json (voir sa _note).
-export interface CampaignCollection {
-  name: string;
-  heroDescription?: string;
-  description?: string;
-  [field: string]: unknown;
-}
-export interface CollectionText {
-  heroDescription?: string;
-  description?: string;
-  [field: string]: unknown;
-}
-interface Campaigns {
-  collections: Record<string, CampaignCollection>;
-  collectionTexts: Record<string, CollectionText>;
-  promotions?: { handle: string; startsAt: string; endsAt: string }[];
-}
-const CAMPAIGNS: Campaigns = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'campaigns.json'), 'utf8'));
+const CAMPAIGNS = campaigns;
 const CAMPAIGN_COLLECTIONS = CAMPAIGNS.collections;
 // Textes de page tenus par le site, quel que soit le texte de la collection Shopify.
 // Promotions (demande du 4 octobre) : une phrase générale qui ne met aucune offre
