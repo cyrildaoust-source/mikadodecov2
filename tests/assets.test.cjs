@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const assets = require('../lib/assets');
+const assets = require('../lib/assets.ts');
 
 // Assets front hachés (ADR 0010) : version = hachage des sources, entrées découvertes dans le HTML,
 // réécriture des références au rendu. Ces tests ne dépendent pas d'un build.

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
-const { renderPage, loadFragment } = require('../lib/render/layout');
+const { renderPage, loadFragment } = require('../lib/render/layout.ts');
 const manifest = require('../data/pages.manifest.json');
 
 // Layout unique (ADR 0012) : une enveloppe, des fragments. Ces tests figent le contrat.

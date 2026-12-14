@@ -31,7 +31,7 @@ before(async () => {
       metafields: [{ key: 'dimensions', value: 'Ø 37 × H 27 cm' }],
     } } });
   };
-  const app = require('../server');
+  const app = require('../server.ts').default;
   await import('../v3/product-specs.mjs');
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));

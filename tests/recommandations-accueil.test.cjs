@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 // Accueil et catalogue mélangés (Cyril, 22 octobre 2026) : du mobilier, pas seulement de petits objets.
 const { rotateSelection } = require('../lib/home-rails.ts');
-const { filterScope } = require('../lib/filter-scopes');
+const { filterScope } = require('../lib/filter-scopes.ts');
 const selection = require('../data/recommandations-accueil.json');
 
 test('Nos recommandations : sélection choisie, 4 par jour, décalée de 2 chaque jour', () => {
@@ -15,10 +15,10 @@ test('Nos recommandations : sélection choisie, 4 par jour, décalée de 2 chaqu
 });
 
 test('catalogue : familles en alternance ; sous-catégorie : jamais « Tout le catalogue »', () => {
-  assert.equal(filterScope('catalogue')?.order ?? require('../lib/filter-scopes').CATALOGUE.order, 'families');
+  assert.equal(filterScope('catalogue')?.order ?? require('../lib/filter-scopes.ts').CATALOGUE.order, 'families');
   assert.equal(filterScope('fauteuils').heading, 'Notre sélection de fauteuils');
   assert.equal(filterScope('salle-de-bain').heading, 'Notre sélection pour la salle de bain');
-  for (const h of require('../lib/filter-scopes').filterScopeHandles()) {
+  for (const h of require('../lib/filter-scopes.ts').filterScopeHandles()) {
     const s = filterScope(h);
     if (s && s.kind !== 'catalogue') assert.notEqual(s.heading, 'Tout le catalogue', h);
   }

@@ -20,7 +20,7 @@ before(async()=>{
     const products={edges:Array.from({length:end-start},(_,i)=>({node:node(start+i+1)})),pageInfo:{hasNextPage:end<65,endCursor:String(end)}};
     return Response.json({data:/query (?:Scoped)?SearchCatalog/.test(query)?{search:products}:{collection:{handle:'chaises',title:'Chaises',description:'',products}}});
   };
-  server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+  server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 const seed=html=>JSON.parse(html.match(/id="(?:chair-catalog-initial|search-initial)">([\s\S]*?)<\/script>/)[1]);
@@ -107,7 +107,7 @@ test('le retour de fiche conserve chaque filtre et la variante sans accepter une
   assert.equal(sourceSelection(new URL('/produit.html?returnTo=https://example.com',base)),'');
 });
 test('les sous-catégories reçoivent les mêmes filtres, avec leur propre chemin et leur titre',async()=>{
-  const {filterScope,filterScopeHandles}=require('../lib/filter-scopes');
+  const {filterScope,filterScopeHandles}=require('../lib/filter-scopes.ts');
   assert.ok(filterScope('fauteuils')&&filterScope('verres-carafes'));
   // Promotions est filtrable depuis l'index (ADR 0018) ; les collections promo-* de campagne et internes restent exclues.
   assert.equal(filterScope('promotions').kind,'promotions');assert.equal(filterScope('promotions').fallback,'collection','sans index : liste directe, toujours filtrable');
@@ -150,7 +150,7 @@ test('la fiche arrive complète du serveur : achat, coloris, disponibilité et d
 });
 
 test('collection Shopify d’un créateur qui a sa page : redirigée vers la page créateur, qui fait foi (21 octobre 2026)', () => {
-  const { designerPageFor } = require('../lib/filter-scopes');
+  const { designerPageFor } = require('../lib/filter-scopes.ts');
   assert.equal(designerPageFor('charles-ray-eames'), '/produits.html?designer=charles-ray-eames');
   assert.equal(designerPageFor('verner-panton'), '/produits.html?designer=verner-panton');
   assert.equal(designerPageFor('chaises'), null, 'une sous-catégorie n’est pas un créateur');
@@ -160,8 +160,8 @@ test('collection Shopify d’un créateur qui a sa page : redirigée vers la pag
   assert.equal(designerPageFor('pierre-paulin'), '/designers.html');
 });
 test('une marque sans collection Shopify a sa page : ses fiches par le fournisseur (Hartô, 30 octobre 2026)',()=>{
-  const {filterScope,acceptProduct,memberSources,categoryScope}=require('../lib/filter-scopes');
-  const {scopeProducts}=require('../lib/catalog-index');
+  const {filterScope,acceptProduct,memberSources,categoryScope}=require('../lib/filter-scopes.ts');
+  const {scopeProducts}=require('../lib/catalog-index.ts');
   const scope=filterScope('harto');
   assert.equal(scope.vendor,'harto');assert.equal(scope.basePath,'/collections/harto');
   const card=(id,brand)=>({card:{id,brand,tags:[]}});
@@ -180,9 +180,9 @@ test('recherche d’un seul mot de couleur ou de matière : des résultats, jama
   assert.match(html,/<noscript><button class="btn btn--outline" type="submit">Trier<\/button><\/noscript>/);
 });
 test('recherche rapide : les fiches de l’index, dans l’ordre de Shopify, sans modifier l’index',()=>{
-  const {joinIndexHits}=require('../lib/services/search');
-  const {buildFilterProduct}=require('../lib/catalog-filters');
-  const {mapProduct}=require('../lib/shopify/product-mapper');
+  const {joinIndexHits}=require('../lib/services/search.ts');
+  const {buildFilterProduct}=require('../lib/catalog-filters.ts');
+  const {mapProduct}=require('../lib/shopify/product-mapper.ts');
   const product=id=>{const n=node(id);return buildFilterProduct(n,mapProduct(n));};
   const index={products:[product(1),product(2),product(3)],members:{}};
   const hits=[{id:'gid://shopify/Product/3',description:'Trois.'},{id:'gid://shopify/Product/9'},{id:'gid://shopify/Product/1',description:'Un.'}];

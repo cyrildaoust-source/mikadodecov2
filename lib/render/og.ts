@@ -1,7 +1,7 @@
 // Aides au rendu <head> : échappement, URL absolues, Open Graph, en-têtes de cache des pages.
 // Extrait de server.js (phase 1 du plan d'architecture, octobre 2026) — code déplacé, pas réécrit.
 import type { Response } from 'express';
-import { ORIGIN } from '../config.js';
+import { ORIGIN } from '../config.ts';
 
 export const ogEscape = (s: unknown): string => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

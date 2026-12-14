@@ -23,7 +23,7 @@ test('autres pages : « Nom · Mikado Deco », idempotent, jamais vide', () => {
 test('les routes passent par le modèle (aucune concaténation « · Mikado Deco » restante)', () => {
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');
-  for (const f of ['routes/pages.js', 'lib/render/pages.js']) {
+  for (const f of ['routes/pages.ts', 'lib/render/pages.ts']) {
     const src = readFileSync(join(__dirname, '..', f), 'utf8');
     assert.doesNotMatch(src, /· Mikado Deco[`']/, `${f} : titre composé à la main`);
   }

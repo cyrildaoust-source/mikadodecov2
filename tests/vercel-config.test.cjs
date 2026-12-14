@@ -79,7 +79,7 @@ test('npm run build : public/ ne contient que les fichiers statiques (pas de gab
     assert.ok(files.some((f) => f.startsWith('images/')) && files.some((f) => f.startsWith('fonts/')));
     assert.ok(!files.some((f) => /\.(md|bak)/.test(f) || f.split('/').some((seg) => seg.startsWith('.'))), 'aucun fichier de travail');
     // Assets hachés (ADR 0010) : une entrée par module référencé dans le HTML, une par feuille de style, un manifeste de la même version que le serveur.
-    const { computeSourcesVersion, entries } = require('../lib/assets');
+    const { computeSourcesVersion, entries } = require('../lib/assets.ts');
     const built = JSON.parse(readFileSync(join(out, 'assets', 'manifest.json'), 'utf8'));
     assert.equal(built.version, computeSourcesVersion(), 'la version du build = hachage des sources');
     assert.ok(!existsSync(join(ROOT, 'build', 'assets-manifest.json')) || JSON.parse(readFileSync(join(ROOT, 'build', 'assets-manifest.json'), 'utf8')).version.length === 10, 'un build --out ne touche pas build/ (réservé au vrai build)');

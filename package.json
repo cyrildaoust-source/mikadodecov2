@@ -5,8 +5,8 @@
   "scripts": {
     "start": "next start",
     "dev": "next dev",
-    "start:legacy": "node server.js",
-    "dev:legacy": "nodemon server.js",
+    "start:legacy": "node server.ts",
+    "dev:legacy": "nodemon server.ts",
     "check": "node scripts/check-syntax.mjs",
     "typecheck": "tsc --noEmit -p .",
     "build": "node scripts/build.mjs && next build",

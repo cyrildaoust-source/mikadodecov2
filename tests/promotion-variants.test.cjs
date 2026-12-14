@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { promotionVariantCard } = require('../lib/promotion-variants');
+const { promotionVariantCard } = require('../lib/promotion-variants.ts');
 const { selectInitialVariant } = require('../v3/product-variant');
 const variant = (id, price, was, extra = {}) => ({ id: `gid://shopify/ProductVariant/${id}`, title: 'Finition ' + id,
   price, compareAtPrice: was, available: true, qty: 0, image: `https://cdn.shopify.com/${id}.jpg?width=1400`, ...extra });

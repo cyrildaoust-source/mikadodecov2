@@ -12,7 +12,7 @@ before(async () => {
   process.env.CATALOG_INDEX_SECRET = 'secret-de-test';
   delete process.env.BLOB_READ_WRITE_TOKEN;
   global.fetch = async () => Response.json({ data: {} });
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

@@ -16,7 +16,7 @@ global.fetch = async (url, options) => {
   const { variables } = JSON.parse(options.body);
   return Response.json({ data: { nodes: variables.ids.map((id) => shop[id] ? { id, price: { amount: shop[id].price }, compareAtPrice: shop[id].compareAtPrice ? { amount: shop[id].compareAtPrice } : null, availableForSale: true, product: { tags: shop[id].tags } } : null) } });
 };
-const { withLivePrices, stillPromoted } = require('../lib/live-prices');
+const { withLivePrices, stillPromoted } = require('../lib/live-prices.ts');
 const card = (n, price, compareAt) => ({ handle: 'p' + n, variantId: 'gid://shopify/ProductVariant/' + n, price, compareAt, priceIsExact: true, finishChoices: [{ variantId: 'gid://shopify/ProductVariant/' + n, price, compareAt }] });
 
 test('les cartes prennent le prix et le prix barré actuels de Shopify ; une promo terminée perd son prix barré', async () => {

@@ -40,7 +40,7 @@ test('chaque script de page référencé existe et importe les modules partagés
 });
 
 test('le rendu SSR du catalogue remplace bien le script de page, inline ou externe', () => {
-  for (const file of ['chair-catalog-page.js', 'search-page.ts']) {
+  for (const file of ['chair-catalog-page.ts', 'search-page.ts']) {
     const src = readFileSync(join(ROOT, 'lib', file), 'utf8');
     assert.match(src, /<script type="module"\(\?: src="\\\/pages\\\/produits\\\.js"\)\?>/, `${file} : la regex doit accepter le script externe`);
   }

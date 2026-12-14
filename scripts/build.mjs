@@ -9,7 +9,7 @@
  *    rend avec le chrome, les métadonnées et le nonce CSP ; seuls les `stub` du manifeste sont
  *    copiés), sans .md, sauvegardes .bak, fichiers cachés.
  * 2. Assets hachés (ADR 0010) : esbuild regroupe et minifie chaque module référencé par le HTML
- *    (lib/assets.js → entries()) dans dist/assets/<nom>.<version>.js (+ chunks partagés,
+ *    (lib/assets.ts → entries()) dans dist/assets/<nom>.<version>.js (+ chunks partagés,
  *    sourcemaps) et chaque feuille de style dans dist/assets/<nom>.<version>.css. La version est
  *    le hachage des sources front ; le serveur la recalcule et réécrit les références au rendu.
  *
@@ -19,13 +19,11 @@
  *   node scripts/build.mjs --out X    # autre dossier (tests)
  */
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 
-const require = createRequire(import.meta.url);
-const assets = require('../lib/assets.js');
+const assets = await import('../lib/assets.ts');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'v3');
@@ -82,7 +80,7 @@ export async function bundleAssets(out, { forFunction = out === OUT } = {}) {
   const built = { version, builtAt: new Date().toISOString(), js: Object.fromEntries(js.map((p) => [p, `/assets/${p.slice(1).replace(/\.m?js$/, '')}.${version}.js`])), css: Object.fromEntries(css.map((p) => [p, `/assets/${p.slice(1).replace(/\.css$/, '')}.${version}.css`])) };
   writeFileSync(join(outdir, 'manifest.json'), JSON.stringify(built, null, 2) + '\n');
   // Copie pour le serveur : build/assets-manifest.json est embarqué dans la fonction (includeFiles),
-  // c'est là qu'il lit la version (il ne peut pas la recalculer sur Vercel, voir lib/assets.js).
+  // c'est là qu'il lit la version (il ne peut pas la recalculer sur Vercel, voir lib/assets.ts).
   if (forFunction) { mkdirSync(dirname(assets.BUILD_MANIFEST), { recursive: true }); writeFileSync(assets.BUILD_MANIFEST, JSON.stringify(built, null, 2) + '\n'); }
   return built;
 }

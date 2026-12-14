@@ -1,7 +1,7 @@
 // Message des fêtes (lib/holiday-notice.js) : affiché du 1er décembre au 6 janvier inclus, puis éteint seul.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { holidayNotice } = require('../lib/holiday-notice');
+const { holidayNotice } = require('../lib/holiday-notice.ts');
 const at = iso => Date.parse(iso);
 
 test('message des fêtes : présent pendant les fêtes, éteint le 7 janvier au matin', () => {

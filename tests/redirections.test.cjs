@@ -40,7 +40,7 @@ before(async () => {
     }
     return Response.json({ data: {} });   // menu, marques, promotions… : rien, le chrome a ses replis
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

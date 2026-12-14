@@ -15,7 +15,7 @@ before(async()=>{
   if(/query GetVendors\(/.test(query))return Response.json({data:{products:{edges:vendors.map(vendor=>({node:{vendor}})),pageInfo:{hasNextPage:false,endCursor:null}}}});
   return Response.json({data:{}});
  };
- server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+ server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 
@@ -45,7 +45,7 @@ test('the Marques page is complete before JavaScript and uses the shared brand c
 });
 
 test('page de marque : les outils du registre (nuancier Fermob) apparaissent sous le titre, rien pour les autres marques',async()=>{
- const { brandBanner, navigationReady } = require('../lib/render/navigation');
+ const { brandBanner, navigationReady } = require('../lib/render/navigation.ts');
  await navigationReady;
  const hero='<section class="subhero"><div class="subhero__in"><h1 data-plp-title data-context>Fermob</h1><p data-plp-sub>Mobilier de design.</p></div></section>';
  const fermob=brandBanner(hero,'fermob');

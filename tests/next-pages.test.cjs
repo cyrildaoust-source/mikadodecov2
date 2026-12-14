@@ -29,12 +29,12 @@ test('pages Next.js : chacune a sa page React et n’a plus de fragment dans v3/
 });
 
 test('le module de page de contact est toujours une entrée du build (référencé depuis src/)', () => {
-  const { entries } = require('../lib/assets');
+  const { entries } = require('../lib/assets.ts');
   assert.ok(entries().js.includes('/pages/contact.js'));
 });
 
 test('URL sans extension d’une page Next.js : 301 vers la page .html, comme pour les pages d’Express', async () => {
-  const app = require('../app');
+  const app = require('../app.ts').default;
   const server = app.listen(0);
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/contact?x=1`, { redirect: 'manual' });

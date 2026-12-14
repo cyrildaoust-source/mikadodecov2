@@ -2,7 +2,7 @@
 // next.config.ts envoie ici toute URL que Next ne sert pas encore : Express y répond
 // exactement comme avant (mêmes routes, en-têtes, CSP, cache, redirections).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import legacyApp from '../../../app.js';
+import legacyApp from '../../../app.ts';
 
 export const config = { api: { bodyParser: false, externalResolver: true, responseLimit: false } };
 

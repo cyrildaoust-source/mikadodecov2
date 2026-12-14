@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const legal = require('../lib/render/legal');
-const { renderPage, generatorFor } = require('../lib/render/layout');
+const legal = require('../lib/render/legal.ts');
+const { renderPage, generatorFor } = require('../lib/render/layout.ts');
 
 // Contenu rendu depuis sa source (ADR 0013) : pages légales (docs/legal/*.md), sans HTML généré commité.
 // (Le journal, qui suivait la même mécanique, a été retiré du site le 20 octobre 2026.)

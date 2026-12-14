@@ -5,7 +5,7 @@ const {
   MAX_RECOMMENDATIONS, selectRangeCollections, identityTerms,
   role, functionalCompanion, sameUniverse, universeSearchQueries, sceneSearchQueries,
   selectProductRecommendations,
-} = require('../lib/product-recommendations');
+} = require('../lib/product-recommendations.ts');
 
 const collection = { id: 'gid://shopify/Collection/palissade', handle: 'palissade', title: 'Palissade' };
 const product = {
@@ -26,9 +26,9 @@ test('les deux rubriques gardent la formulation éditoriale validée', () => {
 });
 
 test('la fiche interroge Storefront pour le même type et le même univers', () => {
-  const queries = readFileSync(require.resolve('../lib/shopify/queries'), 'utf8');
-  // La fiche est lue par lib/services/catalog.js (getProductByHandle) depuis le découpage de server.js.
-  const server = readFileSync(require.resolve('../lib/services/catalog'), 'utf8');
+  const queries = readFileSync(require.resolve('../lib/shopify/queries.ts'), 'utf8');
+  // La fiche est lue par lib/services/catalog.ts (getProductByHandle) depuis le découpage de server.js.
+  const server = readFileSync(require.resolve('../lib/services/catalog.ts'), 'utf8');
   assert.match(queries, /sameType: products\(first: 12, query: \$sameTypeQuery/);
   assert.match(queries, /sameUniverse: products\(first: 16, query: \$sameUniverseQuery/);
   assert.match(server, /sameTypeQuery: universeQueries\.sameType/);
@@ -302,7 +302,7 @@ test('indisponibles, produit courant et doublons sont exclus ; chaque rubrique r
 });
 
 test('autres créations du créateur : types variés, ni la fiche ni ses déclinaisons, rien de déjà proposé', () => {
-  const { designerPieces } = require('../lib/product-recommendations');
+  const { designerPieces } = require('../lib/product-recommendations.ts');
   const card = (id, name, type, designer = 'Verner Panton', extra = {}) => ({ id, name, productType: type, designer, image: 'x.jpg', available: true, variants: [{ id: id + 'v', searchWords: ['a'] }], description: 'long', ...extra });
   const product = { id: 'p0', name: 'Suspension Flowerpot VP1', designer: 'Verner Panton' };
   const cards = [card('p0', 'Suspension Flowerpot VP1', 'Suspension'), card('p1', 'Suspension Flowerpot VP2', 'Suspension'),
@@ -334,7 +334,7 @@ test('une collection au nom du créateur n’est pas une gamme ; les déclinaiso
 });
 
 test('couverts, rayons et matières ne passent pas pour une table ou une gamme ; le mobilier enfant reste entre enfants', () => {
-  const { isKids } = require('../lib/product-recommendations');
+  const { isKids } = require('../lib/product-recommendations.ts');
   assert.equal(role({ productType: 'Couteau de table', name: 'Couteau de table Scandia' }), 'cutlery');
   assert.equal(role({ productType: 'Cuillère de table', name: 'Cuillère de table Scandia' }), 'cutlery');
   assert.equal(role({ productType: 'Centre de table', name: 'Centre de table Canova' }), 'decor-object');
@@ -374,7 +374,7 @@ test('couverts, rayons et matières ne passent pas pour une table ou une gamme ;
 });
 
 test('rayons au nom du type, cotes et studios de marque ; alternatives proches en prix et en style', () => {
-  const { designerPieces, designerIsBrand, similarPieces } = require('../lib/product-recommendations');
+  const { designerPieces, designerIsBrand, similarPieces } = require('../lib/product-recommendations.ts');
   const roll = { id: 'r', name: 'Porte-rouleau Bunny & Carrot', brand: 'Alessi', productType: 'Porte-rouleau', tags: [],
     collectionRefs: [{ id: 'pr', handle: 'porte-rouleaux', title: 'Porte-rouleaux' }] };
   assert.deepEqual(selectRangeCollections(roll), []);
@@ -396,7 +396,7 @@ test('rayons au nom du type, cotes et studios de marque ; alternatives proches e
 });
 
 test('même marque, même type, même modèle = même gamme, même quand le modèle porte le nom du créateur', () => {
-  const { sameModel, modelPieces, similarPieces } = require('../lib/product-recommendations');
+  const { sameModel, modelPieces, similarPieces } = require('../lib/product-recommendations.ts');
   const table = { id: 't0', name: 'Table enfant Aalto 90A Ø 100 cm H60', brand: 'Artek', productType: 'Table', designer: 'Alvar Aalto', tags: ['enfant'] };
   const other = card('t1', { name: 'Table enfant Aalto 81C 75 × 75 cm', brand: 'Artek', productType: 'table', tags: ['enfant'] });
   const vase = card('v1', { name: 'Vase Aalto 12 cm', brand: 'Iittala', productType: 'vase' });

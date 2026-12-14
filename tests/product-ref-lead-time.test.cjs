@@ -2,8 +2,8 @@ process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement de
 // Cartes de recommandation (mapProductRef) : le délai suit la même résolution que la fiche (ADR 0015).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mapProductRef } = require('../lib/shopify/product-mapper');
-const { PRODUCT_QUERY, PRODUCT_RECOMMENDATIONS_QUERY } = require('../lib/shopify/queries');
+const { mapProductRef } = require('../lib/shopify/product-mapper.ts');
+const { PRODUCT_QUERY, PRODUCT_RECOMMENDATIONS_QUERY } = require('../lib/shopify/queries.ts');
 
 const base = {
   id: 'gid://shopify/Product/1', handle: 'hkliving-canape-nomad-lin-305-cm', title: 'Canapé Nomad lin 305 cm',

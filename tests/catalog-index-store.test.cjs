@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { writeIndex, readIndex, readMeta, blobConfigured, PREFIX, partNames } = require('../lib/services/catalog-index-store');
+const { writeIndex, readIndex, readMeta, blobConfigured, PREFIX, partNames } = require('../lib/services/catalog-index-store.ts');
 
 // Faux Blob : put mémorise, list retrouve, fetch relit — sans réseau ni token.
 function fakeBlob() {

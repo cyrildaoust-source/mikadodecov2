@@ -1,7 +1,7 @@
 // Données structurées du magasin (data/store.json) : une seule source pour l'accueil, la page contact et
 // Mikado Studio, insérée à la place du jeton <!--STORE-JSONLD--> du <template data-head> (lib/render/layout.js).
 import store from '../data/store.json' with { type: 'json' };
-import { ORIGIN } from './config.js';
+import { ORIGIN } from './config.ts';
 
 export const STORE_ID = ORIGIN + '/#magasin';
 

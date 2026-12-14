@@ -35,7 +35,7 @@ let server, base;
 before(async () => {
   process.env.SHOPIFY_STORE_DOMAIN = 'csp.test';
   process.env.SHOPIFY_STOREFRONT_TOKEN = 'test';
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -80,7 +80,7 @@ function files(dir, exts) {
 
 test('aucun gestionnaire inline (onload/onerror/onclick…) ni javascript: dans les sources du front et les générateurs', () => {
   const offenders = [];
-  for (const f of [...files(join(ROOT, 'v3'), ['.html', '.js', '.mjs']), ...files(join(ROOT, 'templates'), ['.html']), ...files(join(ROOT, 'scripts'), ['.mjs', '.js', '.cjs'])]) {
+  for (const f of [...files(join(ROOT, 'v3'), ['.html', '.js', '.mjs']), ...files(join(ROOT, 'templates'), ['.html']), ...files(join(ROOT, 'scripts'), ['.mjs', '.js', '.cjs']), ...files(join(ROOT, 'lib'), ['.ts']), ...files(join(ROOT, 'routes'), ['.ts']), ...files(join(ROOT, 'src'), ['.ts', '.tsx'])]) {
     const src = readFileSync(f, 'utf8');
     if (/ on(load|error|click|change|submit|input|mouseover)="/.test(src)) offenders.push(`${f} : gestionnaire inline`);
     if (/href="javascript:/.test(src)) offenders.push(`${f} : href javascript:`);

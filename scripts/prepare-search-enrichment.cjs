@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {parseSearchFacts}=require('../lib/search-facts');
+const {parseSearchFacts}=require('../lib/search-facts.ts');
 const batch=require('../data/catalog-enrichment/fermob-tables.json');
 function plan(snapshot,readSource,preparedBatch=batch) {
   if(!Array.isArray(snapshot?.data?.nodes))throw new Error('Snapshot Admin nodes requis');

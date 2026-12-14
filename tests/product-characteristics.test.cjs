@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { formatCapacityLitres } = require('../lib/shopify/product-mapper');
-const { PRODUCT_QUERY } = require('../lib/shopify/queries');
+const { formatCapacityLitres } = require('../lib/shopify/product-mapper.ts');
+const { PRODUCT_QUERY } = require('../lib/shopify/queries.ts');
 
 test('capacity keeps the native decimal value and receives a French client unit', () => {
   assert.equal(formatCapacityLitres('1.3'), '1,3 L');
@@ -17,7 +17,7 @@ test('the PDP query requests every additional characteristic rendered by the map
 });
 
 test('import placeholders stay hidden; care, collection and manufacturer published under other keys are shown', () => {
-  const { mapProduct } = require('../lib/shopify/product-mapper');
+  const { mapProduct } = require('../lib/shopify/product-mapper.ts');
   const node = {
     id: 'gid://shopify/Product/1', handle: 'tabouret', title: 'Tabouret', vendor: 'Pols Potten', productType: 'Tabouret', tags: [],
     images: { edges: [] }, variants: { edges: [] }, priceRange: { minVariantPrice: { amount: '10' }, maxVariantPrice: { amount: '10' } },

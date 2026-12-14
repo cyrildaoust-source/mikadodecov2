@@ -46,7 +46,7 @@ test('les pages et gabarits sont des fragments du layout unique (ADR 0012) ; les
 });
 
 test('lib/config.js lit le manifeste : pages SSR, header solide, entrée active, alias', () => {
-  const { SSR_PAGES, isNonHero, activeForRel, resolveSsrRel } = require('../lib/config');
+  const { SSR_PAGES, isNonHero, activeForRel, resolveSsrRel } = require('../lib/config.ts');
   assert.deepEqual([...SSR_PAGES].sort(), manifest.pages.filter((p) => p.ssr).map((p) => p.file).sort());
   assert.equal(isNonHero('contact.html'), true);
   assert.equal(isNonHero('index.html'), false);

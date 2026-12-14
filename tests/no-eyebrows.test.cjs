@@ -13,7 +13,7 @@ function files(dir){
   return fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>{
     const rel=path.join(dir,e.name);
     if(e.isDirectory())return /^(images|fonts|node_modules)$/.test(e.name)?[]:files(rel);
-    return /\.(html|js|mjs|cjs|css|json)$/.test(e.name)&&!skip.has(rel)?[rel]:[];
+    return /\.(html|js|mjs|cjs|ts|tsx|css|json)$/.test(e.name)&&!skip.has(rel)?[rel]:[];
   });
 }
 const banned=[
@@ -24,7 +24,7 @@ const banned=[
 ];
 test('aucun surtitre dans le code du site',()=>{
   const hits=[];
-  for(const f of ['v3','lib','routes','templates','scripts','data'].flatMap(files).concat(['server.js','app.js'])){
+  for(const f of ['v3','lib','routes','src','templates','scripts','data'].flatMap(files).concat(['server.ts','app.ts'])){
     fs.readFileSync(path.join(root,f),'utf8').split('\n').forEach((line,i)=>{
       for(const [re,why] of banned)if(re.test(line))hits.push(`${f}:${i+1} — ${why}`);
     });

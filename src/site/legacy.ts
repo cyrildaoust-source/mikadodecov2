@@ -2,12 +2,12 @@
 // Les pages Next.js réutilisent les mêmes règles qu'Express : chrome, CSP, assets hachés,
 // fil d'Ariane, conversion markdown pour les agents. Chaque fonction reprise ici reçoit un
 // type explicite : le reste de src/ ne manipule jamais le module JavaScript directement.
-import assets from '../../lib/assets.js';
-import config from '../../lib/config.js';
+import * as assets from '../../lib/assets.ts';
+import * as config from '../../lib/config.ts';
 import { storeJsonLd as storeScript } from '../../lib/store.ts';
-import agents from '../../lib/render/agents.js';
-import chrome from '../../lib/render/chrome.js';
-import navigation from '../../lib/render/navigation.js';
+import * as agents from '../../lib/render/agents.ts';
+import * as chrome from '../../lib/render/chrome.ts';
+import * as navigation from '../../lib/render/navigation.ts';
 
 export type SiteRel = `${string}.html`;
 
