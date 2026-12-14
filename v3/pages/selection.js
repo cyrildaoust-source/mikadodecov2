@@ -3,7 +3,7 @@
    Comportement identique : un module inline s'exécute lui aussi après l'analyse du document. */
 import { initShell } from "/shell.mjs";
 import { track, getUtm } from "/tracking.mjs";
-import { readCart, removeFromCartAt, setCartQty } from "/cart.mjs";
+import { readCart, removeFromCartAt, setCartQty, createCartPreview, previewFor, MAX_QTY } from "/cart.mjs";
 import { euro, escapeHtml } from "/format.mjs";
 import { productHref } from "/navigation.mjs";
 initShell({ active: "", hero: false });
@@ -42,12 +42,14 @@ function render() {
   const cart = readCart();
   if (!cart.length) { populated.style.display = "none"; empty.style.display = "block"; return; }
   populated.style.display = "block"; empty.style.display = "none";
+  // Aperçu calculé pour CE panier, sinon aucun : jamais les remises d'un panier modifié depuis (verification/panier).
+  const preview = previewFor(lastPreview, cart);
   itemsEl.innerHTML = cart.map((i, idx) => {
     const qty = i.qty || 1;
     const lineSubtotal = (i.price || 0) * qty;
     // V1 panier: look up the per-variant payload from /api/cart/preview.
     // Falls back gracefully when the preview hasn't responded yet.
-    const previewLine    = lastPreview?.lines?.find((l) => l.variantId === i.variantId);
+    const previewLine    = preview?.lines?.find((l) => l.variantId === i.variantId);
     const lineDiscount   = previewLine?.discount   || 0;
     const discountTitles = previewLine?.discountTitles || [];
     const discountPct    = previewLine?.discountPct || 0;
@@ -114,7 +116,7 @@ function render() {
 
   const localSubtotal = cart.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0);
   const subtotal = localSubtotal;                  // displayed as "Sous-total" (pre-discount)
-  const discount = lastPreview?.discount || 0;     // sum of all Shopify discounts
+  const discount = preview?.discount || 0;         // sum of all Shopify discounts
   const payable  = Math.max(0, subtotal - discount);
   // Les frais de livraison s'ajoutent au paiement (Shopify) ; le récapitulatif les annonce.
   const grand    = payable;
@@ -124,7 +126,7 @@ function render() {
   document.querySelector("[data-subtotal]").textContent = euro(subtotal);
 
   // Discount lines (visible only when Shopify returned at least one)
-  const list = lastPreview?.discounts || [];
+  const list = preview?.discounts || [];
   if (list.length > 0) {
     discountsEl.innerHTML = list.map((d) => `<div class="sel-row sel-row--discount"><span>Remise · ${escapeHtml(d.title)}</span><span>−${euro(d.amount)}</span></div>`).join("");
     discountsEl.hidden = false;
@@ -167,31 +169,9 @@ function render() {
 
 // Debounced preview fetch: asks Shopify for the *real* totals + automatic
 // discount allocations (e.g. "Buy 5 get 1 free") for the current cart.
-let previewTimer = null;
-let previewSeq = 0;
-function schedulePreview() {
-  clearTimeout(previewTimer);
-  previewTimer = setTimeout(async () => {
-    const cart = readCart();
-    if (!cart.length) { lastPreview = null; render(); return; }
-    const mySeq = ++previewSeq;
-    try {
-      const res = await fetch("/api/cart/preview", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: cart.map((i) => ({ variantId: i.variantId, qty: i.qty || 1 })) }),
-      });
-      if (!res.ok) throw new Error("preview " + res.status);
-      const data = await res.json();
-      if (mySeq !== previewSeq) return; // a newer request already started
-      lastPreview = data;
-      render();
-    } catch (e) {
-      // silent failure: keep the local (pre-discount) totals
-      if (mySeq === previewSeq) { lastPreview = null; render(); }
-      console.warn("[selection] preview unavailable:", e.message);
-    }
-  }, 500);
-}
+// Même mécanisme que le tiroir (cart.mjs) : null = totaux locaux avant remise.
+const cartPreview = createCartPreview((data) => { lastPreview = data; render(); });
+const schedulePreview = cartPreview.schedule;
 
 function findQty(variantId) {
   const item = readCart().find((i) => i.variantId === variantId);
@@ -214,7 +194,7 @@ document.addEventListener("click", (e) => {
   if (inc) {
     const v = inc.dataset.qtyInc;
     const n = findQty(v);
-    setCartQty(v, Math.min(99, n + 1));
+    setCartQty(v, n + 1);   // borné par setCartQty (99, ou le stock d'un article en promotion)
     return;
   }
 });
@@ -222,7 +202,7 @@ document.addEventListener("change", (e) => {
   const qtyEl = e.target.closest("[data-qty-input]");
   if (qtyEl) {
     const v = qtyEl.dataset.qtyInput;
-    const n = Math.max(1, Math.min(99, parseInt(qtyEl.value) || 1));
+    const n = Math.max(1, Math.min(MAX_QTY, parseInt(qtyEl.value) || 1));
     setCartQty(v, n);
   }
 });

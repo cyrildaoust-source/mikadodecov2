@@ -98,7 +98,7 @@ export function productCardHTML(p, {source = '', quantity = 0, interactive = tru
         ${p.purchaseDisabled ? 'disabled' : ''} aria-pressed="${quantity > 0}"
         data-variant="${escapeHtml(p.variantId)}" data-handle="${escapeHtml(p.handle || p.id)}"
         data-name="${escapeHtml(p.name)}" data-brand="${escapeHtml(p.brand || "")}"
-        data-price="${p.cartPrice ?? p.price ?? 0}" data-image="${escapeHtml(p.image || "")}"
+        data-price="${p.cartPrice ?? p.price ?? 0}" data-image="${escapeHtml(p.image || "")}"${Number.isInteger(p.cartMax) && p.cartMax >= 1 ? ` data-max="${p.cartMax}"` : ""}
         aria-label="${p.purchaseDisabled ? 'Indisponible' : selectionLabel(quantity)} : ${escapeHtml(p.name)}" title="${p.purchaseDisabled ? 'Indisponible' : selectionLabel(quantity)}">${selectionMark(quantity)}</button>` : ''}
       </div>
       <div class="pcard__brand">${escapeHtml(p.brand || "")}</div>

@@ -4,7 +4,7 @@
    Re-renders on cart:change but NEVER auto-opens on it (only cart:add + icon). */
 import { euro, escapeHtml } from "./format.mjs";
 import { productHref } from "./navigation.mjs";
-import { CART_KEY, readCart, cartCount, cartQty, setCartQty, removeFromCartAt, syncBadge, createCartPreview } from "./cart.mjs";
+import { CART_KEY, readCart, cartCount, cartQty, setCartQty, removeFromCartAt, syncBadge, createCartPreview, previewFor } from "./cart.mjs";
 import { lockBodyScroll } from "./scroll-lock.mjs";
 
 export function bindCartDrawer() {
@@ -22,16 +22,16 @@ export function bindCartDrawer() {
   // Per-line price, mirroring selection.html's 3 states: fully free (≥99% off)
   // → struck original + « Offert »; partial discount → struck original + final;
   // else plain price. Uses the per-variant payload from the preview.
-  const priceHTML = (i, qty) => {
+  const priceHTML = (i, qty, preview) => {
     const lineSub = (i.price || 0) * qty;
-    const pl = lastPreview?.lines?.find((l) => l.variantId === i.variantId);
+    const pl = preview?.lines?.find((l) => l.variantId === i.variantId);
     const d = pl?.discount || 0;
     if ((pl?.discountPct || 0) >= 99) return `<s class="cartd__was">${euro(lineSub)}</s><em class="cartd__free">Offert</em>`;
     if (d > 0) return `<s class="cartd__was">${euro(lineSub)}</s><span class="cartd__price">${euro(lineSub - d)}</span>`;
     return `<span class="cartd__price">${euro(lineSub)}</span>`;
   };
 
-  const lineHTML = (i, idx) => {
+  const lineHTML = (i, idx, preview) => {
     const qty = Math.max(1, parseInt(i.qty) || 1);
     const href = escapeHtml(productHref(i, "/selection.html", i.variantId));
     return `
@@ -46,7 +46,7 @@ export function bindCartDrawer() {
               <span class="cartd__qval">${qty}</span>
               <button class="cartd__qbtn" type="button" data-cartd-inc="${escapeHtml(i.variantId)}" aria-label="Augmenter la quantité">+</button>
             </div>
-            <div class="cartd__priceblock">${priceHTML(i, qty)}</div>
+            <div class="cartd__priceblock">${priceHTML(i, qty, preview)}</div>
           </div>
         </div>
         <button class="cartd__remove" type="button" data-cartd-remove="${idx}" aria-label="Retirer ${escapeHtml(i.name || "cet article")}">&times;</button>
@@ -66,14 +66,16 @@ export function bindCartDrawer() {
       foot.hidden = true; foot.innerHTML = "";
       return;
     }
-    body.innerHTML = cart.map(lineHTML).join("");
+    // Aperçu calculé pour CE panier, sinon aucun : jamais les remises d'un panier modifié depuis.
+    const preview = previewFor(lastPreview, cart);
+    body.innerHTML = cart.map((i, idx) => lineHTML(i, idx, preview)).join("");
     // Subtotal = client pre-discount sum (same basis as selection.html). Discount
     // + total come from the real preview; until it lands, total === subtotal so
     // the summary is never empty (anti-flash).
     const subtotal  = cart.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0);
-    const discount  = lastPreview?.discount || 0;
+    const discount  = preview?.discount || 0;
     const total     = Math.max(0, subtotal - discount);
-    const discounts = lastPreview?.discounts || [];
+    const discounts = preview?.discounts || [];
     foot.hidden = false;
     foot.innerHTML = `
       <div class="cartd__row"><span>Sous-total</span><span>${euro(subtotal)}</span></div>
