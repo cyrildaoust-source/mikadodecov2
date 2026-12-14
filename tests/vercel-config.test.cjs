@@ -23,7 +23,9 @@ test('vercel.json : projet Next.js, build qui produit public/, fonction avec ses
   assert.equal(cfg.outputDirectory, undefined, 'Next.js gère sa sortie (.next/)');
   assert.equal(cfg.functions, undefined, 'les fichiers de la fonction sont déclarés dans next.function-files.json');
   for (const part of ['build/**', 'data/**', 'docs/legal/**', 'templates/**', 'v3/*.html', 'v3/*.js', 'v3/*.mjs', 'v3/*.css', 'v3/*.json', 'v3/pages/**']) assert.ok(functionFiles.include.includes(part), `include doit couvrir ${part}`);
-  assert.ok(functionFiles.exclude.includes('public/**') && functionFiles.exclude.includes('dist/**'), 'public/ (statique, 150 Mo) hors de la fonction : sinon > 250 Mo, vu le 8 oct.');
+  assert.ok(functionFiles.exclude.includes('public/**'), 'public/ (statique, 150 Mo) hors de la fonction : sinon > 250 Mo, vu le 8 oct.');
+  // Next applique ces motifs n'importe où dans le chemin : un motif qui touche node_modules casse la fonction.
+  for (const glob of functionFiles.exclude) assert.ok(!['dist/**', 'lib/**', 'build/**', 'src/**', 'server/**'].includes(glob), `${glob} retirerait aussi des fichiers de node_modules`);
   assert.ok(functionFiles.exclude.includes('v3/images/**') && functionFiles.exclude.includes('v3/fonts/**'), 'images et polices servies par le CDN depuis public/, jamais lues par le serveur : hors de la fonction (−163 Mo)');
   const nextConfig = readFileSync(join(ROOT, 'next.config.ts'), 'utf8');
   assert.match(nextConfig, /next\.function-files\.json/, 'next.config.ts lit la liste des fichiers de la fonction');

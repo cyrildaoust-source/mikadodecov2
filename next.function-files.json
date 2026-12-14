@@ -1,5 +1,5 @@
 {
-  "_note": "Fichiers de la fonction serveur (Express en repli, pages Next.js). Express lit le disque par chemins calculés : Next tracerait sinon tout le projet. Les fichiers statiques sont servis par le CDN depuis public/ (npm run build), jamais par la fonction. Lu par next.config.ts et tests/vercel-config.test.cjs.",
+  "_note": "Fichiers de la fonction serveur (Express en repli, pages Next.js). Express lit le disque par chemins calculés : Next tracerait sinon tout le projet. Les fichiers statiques sont servis par le CDN depuis public/ (npm run build), jamais par la fonction. Lu par next.config.ts et tests/vercel-config.test.cjs. Attention : Next compare ces motifs n'importe où dans le chemin (picomatch, contains) ; « dist/** » retirerait aussi node_modules/*/dist et casserait la fonction (Preview du 14/12/2026).",
   "include": [
     "build/**",
     "data/**",
@@ -14,7 +14,6 @@
   ],
   "exclude": [
     "public/**",
-    "dist/**",
     "v3/images/**",
     "v3/fonts/**",
     "tests/**",
