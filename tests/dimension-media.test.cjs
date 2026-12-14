@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { splitDimensionMedia } = require('../lib/dimension-media');
+const { splitDimensionMedia } = require('../lib/dimension-media.ts');
 const photo = { url: 'https://cdn.shopify.com/VP7-133089A170-OFF.png', altText: 'Black & White pattern' };
 const drawing = { url: 'https://cdn.shopify.com/flowerpot-vp7_black_white_pattern.rs.jpg', altText: 'Suspension Flowerpot VP7 - dessin technique officiel' };
 const ambience = { url: 'https://cdn.shopify.com/lifestyle.jpg', altText: 'Flowerpot en situation' };

@@ -15,7 +15,7 @@ const { INDEX_PART_NAMES, buildAndStoreIndex, getScopePage, indexPart, indexStat
 const { blobConfigured } = require('../lib/services/catalog-index-store');
 const fs = require('fs');
 const path = require('path');
-const { ROOT_DIR, V3_DIR } = require('../lib/paths');
+const { ROOT_DIR, V3_DIR } = require('../lib/paths.ts');
 const { legalFragment, legalPages } = require('../lib/render/legal');
 const { redirectionStats } = require('../lib/redirections');
 const { adminStatus: newsletterAdminStatus } = require('../lib/newsletter');

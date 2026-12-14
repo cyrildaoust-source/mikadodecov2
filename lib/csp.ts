@@ -11,14 +11,14 @@
 // pour les scripts ; les styles le gardent (attributs style= et blocs <style> des pages).
 //
 // Les hôtes autorisés reprennent exactement l'ancien en-tête de vercel.json.
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 // Mesure publicitaire (décembre 2026) : Google (gtag, GA4, Ads) et Meta (pixel). Ces hôtes ne reçoivent
 // rien sans l'accord donné dans le bandeau de cookies (v3/consent.mjs, v3/tracking.mjs).
 const GOOGLE = ['https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.google.com', 'https://www.google.be', 'https://googleads.g.doubleclick.net', 'https://www.googleadservices.com'];
 const META = ['https://connect.facebook.net', 'https://www.facebook.com'];
 
-const DIRECTIVES = {
+const DIRECTIVES: Readonly<Record<string, readonly string[]>> = {
   'default-src': ["'self'"],
   'script-src': ["'self'", 'https://unpkg.com', 'https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://connect.facebook.net'],               // + 'nonce-…' par requête
   'style-src': ["'self'", "'unsafe-inline'", 'https://use.typekit.net', 'https://p.typekit.net', 'https://unpkg.com'],
@@ -32,11 +32,11 @@ const DIRECTIVES = {
   'object-src': ["'none'"],
 };
 
-function newNonce() {
+export function newNonce(): string {
   return crypto.randomBytes(16).toString('base64');
 }
 
-function cspHeader(nonce) {
+export function cspHeader(nonce?: string): string {
   return Object.entries(DIRECTIVES).map(([name, values]) => {
     const list = name === 'script-src' && nonce ? [...values, `'nonce-${nonce}'`] : values;
     return `${name} ${list.join(' ')}`;
@@ -47,8 +47,6 @@ function cspHeader(nonce) {
 // s'exécutent pas et n'en ont pas besoin ; les scripts avec src sont couverts par 'self').
 // Idempotent : un script déjà pourvu d'un nonce n'est pas touché.
 const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)(?![^>]*\bnonce=)(?![^>]*type="application\/(?:ld\+)?json")([^>]*)>/g;
-function addNonce(html, nonce) {
-  return html.replace(INLINE_SCRIPT, (_m, attrs) => `<script nonce="${nonce}"${attrs}>`);
+export function addNonce(html: string, nonce: string): string {
+  return html.replace(INLINE_SCRIPT, (_m, attrs: string) => `<script nonce="${nonce}"${attrs}>`);
 }
-
-module.exports = { newNonce, cspHeader, addNonce };

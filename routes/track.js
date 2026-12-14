@@ -5,7 +5,7 @@
 // envoyée : seulement l'adresse IP et le navigateur (exigés par Meta) et les cookies _fbp/_fbc du pixel.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { trackingConfig } = require('../lib/tracking');
+const { trackingConfig } = require('../lib/tracking.ts');
 
 const router = express.Router();
 const EVENTS = new Set(['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Lead']);

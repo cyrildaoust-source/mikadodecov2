@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { seoMeta } = require('../lib/seo-meta');
+const { seoMeta } = require('../lib/seo-meta.ts');
 
 const facets = { brand: [{ value: 'hay', label: 'HAY', count: 18 }, { value: 'vitra', label: 'Vitra', count: 40 }, { value: 'fermob', label: 'Fermob', count: 60 }], category: [{ value: 'sieges', label: 'Assises', count: 50 }, { value: 'luminaires', label: 'Luminaires', count: 30 }] };
 

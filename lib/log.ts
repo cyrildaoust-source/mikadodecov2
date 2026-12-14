@@ -7,8 +7,10 @@
 // Champs toujours présents : ts (ISO), level. Le reste vient de l'appelant
 // (route, status, ms, requestId…). Les valeurs non sérialisables sont ignorées.
 
-function logEvent(level, fields = {}) {
-  const line = JSON.stringify({ ts: new Date().toISOString(), level, ...fields }, (_key, value) => {
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+export function logEvent(level: LogLevel, fields: Readonly<Record<string, unknown>> = {}): void {
+  const line = JSON.stringify({ ts: new Date().toISOString(), level, ...fields }, (_key, value: unknown) => {
     if (value instanceof Error) return { message: value.message, stack: shortStack(value) };
     return value;
   });
@@ -17,8 +19,6 @@ function logEvent(level, fields = {}) {
 
 // Les 4 premières lignes de la pile suffisent à localiser une erreur ; au-delà,
 // c'est du bruit dans les logs (et du volume facturé par un drain).
-function shortStack(error, lines = 4) {
+export function shortStack(error: { readonly stack?: string } | null | undefined, lines = 4): string {
   return String(error?.stack || '').split('\n').slice(0, lines).join('\n');
 }
-
-module.exports = { logEvent, shortStack };

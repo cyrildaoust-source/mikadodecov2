@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { SITE_NAME, pageTitle, productTitle } = require('../lib/render/seo');
+const { SITE_NAME, pageTitle, productTitle } = require('../lib/render/seo.ts');
 
 // Modèle de titre par type de page (exigence A3) : une seule forme par type, décidée en un endroit.
 test('fiche produit : le titre SEO Shopify prime, sinon « Nom — Marque | Mikado Deco »', () => {

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 test('mesure : sans identifiant ni préversion, aucun bandeau ni balise ; la préversion montre le bandeau sans balise', () => {
-  const { trackingConfig } = require('../lib/tracking');
+  const { trackingConfig } = require('../lib/tracking.ts');
   assert.equal(trackingConfig({}).enabled, false);
   const demo = trackingConfig({ VERCEL_ENV: 'preview' });
   assert.equal(demo.enabled, true); assert.equal(demo.demo, true);

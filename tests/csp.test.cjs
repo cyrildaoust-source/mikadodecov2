@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
-const { cspHeader, addNonce, newNonce } = require('../lib/csp');
+const { cspHeader, addNonce, newNonce } = require('../lib/csp.ts');
 
 const ROOT = join(__dirname, '..');
 
