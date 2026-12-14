@@ -1,0 +1,36 @@
+import type { NextConfig } from 'next';
+import functionFiles from './next.function-files.json' with { type: 'json' };
+
+// Migration progressive vers Next.js (décembre 2026).
+// Toute URL que Next ne sert pas (aucune page de src/app, aucun fichier de public/) retombe sur
+// l'application Express historique, montée dans src/pages/api/legacy.ts : mêmes routes, mêmes
+// en-têtes, même CSP. Une page migrée passe avant le repli (src/site/pages.ts).
+const dotted = (globs: readonly string[]): string[] => globs.map((glob) => `./${glob}`);
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // AGENTS.md est écrit à la main (règles du site) : Next ne doit pas y ajouter les siennes.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  outputFileTracingIncludes: {
+    '/api/legacy': dotted(functionFiles.include),
+    '/api/agents': dotted(functionFiles.include),
+    '/contact.html': dotted(functionFiles.include),
+  },
+  outputFileTracingExcludes: {
+    '/**': dotted(functionFiles.exclude),
+  },
+  // Assets hachés (ADR 0010) : un an, immutable. vercel.json le pose sur Vercel ; ici pour `next start`.
+  async headers() {
+    return [{ source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: '/:path*', destination: '/api/legacy' }],
+    };
+  },
+};
+
+export default nextConfig;

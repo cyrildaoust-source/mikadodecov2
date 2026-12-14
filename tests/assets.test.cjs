@@ -19,8 +19,7 @@ test('la version est un hachage court des sources ; servie depuis le manifeste d
 });
 
 test('les sources front sont toutes embarquées dans la fonction Vercel (sinon le serveur calculerait une autre version)', () => {
-  const cfg = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
-  const globs = cfg.functions['api/index.js'].includeFiles.replace(/^\{|\}$/g, '').split(',');
+  const globs = JSON.parse(readFileSync(join(ROOT, 'next.function-files.json'), 'utf8')).include;
   const covered = (rel) => globs.some((g) => {
     const re = new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*') + '$');
     return re.test('v3/' + rel);

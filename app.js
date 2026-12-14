@@ -4,7 +4,7 @@
 //   1. redirections héritées (/v3/*)
 //   2. routes HTML rendues côté serveur (sitemaps, fiche produit, collections,
 //      catalogue, pages statiques avec chrome)  → routes/seo.js, routes/pages.js
-//   3. fichiers statiques de v3/ (sauf gabarits ; en prod, dist/ est servi avant la fonction)
+//   3. fichiers statiques de v3/ (sauf gabarits ; en prod, public/ est servi avant la fonction)
 //   4. CORS + corps JSON (rawBody conservé pour la signature des webhooks)
 //   5. API JSON, panier, formulaires                 → routes/api.js, cart.js, forms.js
 //   6. 404 (HTML avec chrome, ou markdown pour les agents)
@@ -45,17 +45,17 @@ app.use(require('./routes/seo'));
 app.use(require('./routes/pages'));
 
 // ─── Statique, CORS, JSON ─────────────────────────────────
-// En production, Vercel sert les fichiers de dist/ (copie de v3/ sans les gabarits) avant
+// En production, Vercel sert les fichiers de public/ (copie de v3/ sans les gabarits) avant
 // d'appeler la fonction ; ce middleware vaut donc surtout en local et pour les fichiers
 // embarqués dans la fonction. Les gabarits (role: template) ne sont jamais servis bruts :
 // ils n'ont de sens que rendus par leur route → 404 avec chrome.
-// Après `npm run build` en local, les assets hachés de dist/assets sont servis comme Vercel le fait
-// en production (immutable). Sur Vercel, dist/ n'est pas dans la fonction : le CDN s'en charge avant.
+// Après `npm run build` en local, les assets hachés de public/assets sont servis comme Vercel le fait
+// en production (immutable). Sur Vercel, public/ n'est pas dans la fonction : le CDN s'en charge avant.
 if (fs.existsSync(path.join(DIST_DIR, 'assets'))) app.use('/assets', express.static(path.join(DIST_DIR, 'assets'), { immutable: true, maxAge: '1y', index: false }));
 const TEMPLATE_PATHS = new Set(PAGES_MANIFEST.pages.filter((p) => p.role === 'template' && p.dir !== 'templates').map((p) => '/' + p.file));
 const serveStatic = express.static(V3_DIR);
 // Les sources JS/CSS ne sont servies brutes qu'en l'absence de build (dév) : en production, elles
-// n'existent que regroupées et hachées dans dist/assets (ADR 0011) → 404 sur /shell.mjs, /styles.css…
+// n'existent que regroupées et hachées dans public/assets (ADR 0011) → 404 sur /shell.mjs, /styles.css…
 const isFrontSource = (p) => /\.(m?js|css)$/.test(p);
 app.use((req, res, next) => ((TEMPLATE_PATHS.has(req.path) || (isFrontSource(req.path) && hashedAssetsEnabled())) ? next() : serveStatic(req, res, next)));
 app.use(cors({ origin: process.env.BASE_URL || `http://localhost:${PORT}` }));

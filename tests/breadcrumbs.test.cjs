@@ -23,7 +23,6 @@ const pages={
  '/studio.html':['Accueil','Mikado Studio'],
  '/materiaux.html':['Accueil','Matières'],
  '/rendez-vous.html':['Accueil','Rendez-vous'],
- '/contact.html':['Accueil','Contact'],
  '/nuancier-fermob.html':['Accueil','Marques','Fermob','Nuancier Fermob'],
  '/mentions-legales.html':['Accueil','Mentions légales'],
  '/conditions-generales-de-vente.html':['Accueil','Conditions générales de vente'],

@@ -7,6 +7,7 @@
     "hero": "false = pas de bandeau plein écran : le contenu reçoit le dégagement has-topnav dès le serveur ; true par défaut (l'en-tête est opaque dans tous les cas)",
     "active": "libellé de l'entrée de navigation à souligner (NAV_TOP), vide sinon",
     "generated": "legal = page produite à la demande depuis docs/legal/*.md + data/legal-pages.json (lib/render/legal.js, ADR 0013) : aucun fichier dans v3/",
+    "next": "true = page servie par Next.js (src/app/(site)/<fichier>/page.tsx, registre src/site/pages.ts) : aucun fichier dans v3/, ssr à false (Express ne la sert plus)",
     "priority": "présente = la page est dans sitemap-pages.xml avec cette priorité (routes/seo.js) ; absente = hors sitemap",
     "index": "false = page non indexable : robots noindex,follow posé par le layout, pas de canonical, hors sitemap (ex. la sélection = panier)"
   },
@@ -17,7 +18,7 @@
     { "file": "studio.html",                          "role": "page",     "ssr": true,  "hero": true,  "active": "Mikado Studio" , "priority": "0.6" },
     { "file": "materiaux.html",                       "role": "page",     "ssr": true,  "hero": true,  "active": "" , "priority": "0.7" },
     { "file": "rendez-vous.html",                     "role": "page",     "ssr": true,  "hero": true,  "active": "" , "priority": "0.7" },
-    { "file": "contact.html",                         "role": "page",     "ssr": true,  "hero": false, "active": "" , "priority": "0.6" },
+    { "file": "contact.html",                         "role": "page",     "ssr": false, "hero": false, "active": "" , "priority": "0.6", "next": true },
     { "file": "selection.html",                       "role": "page",     "ssr": true,  "hero": false, "active": "" , "index": false },
     { "file": "nuancier-fermob.html",                 "role": "page",     "ssr": true,  "hero": false, "active": "Marques" , "priority": "0.6" },
     { "file": "mentions-legales.html",                "role": "page",     "ssr": true,  "hero": false, "active": "" , "priority": "0.3", "generated": "legal" },

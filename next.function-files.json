@@ -1,0 +1,29 @@
+{
+  "_note": "Fichiers de la fonction serveur (Express en repli, pages Next.js). Express lit le disque par chemins calculés : Next tracerait sinon tout le projet. Les fichiers statiques sont servis par le CDN depuis public/ (npm run build), jamais par la fonction. Lu par next.config.ts et tests/vercel-config.test.cjs.",
+  "include": [
+    "build/**",
+    "data/**",
+    "docs/legal/**",
+    "templates/**",
+    "v3/*.html",
+    "v3/*.js",
+    "v3/*.mjs",
+    "v3/*.css",
+    "v3/*.json",
+    "v3/pages/**"
+  ],
+  "exclude": [
+    "public/**",
+    "dist/**",
+    "v3/images/**",
+    "v3/fonts/**",
+    "tests/**",
+    "scripts/**",
+    "docs/adr/**",
+    "docs/archive/**",
+    "docs/audits/**",
+    "docs/notifications/**",
+    ".git/**",
+    ".next/cache/**"
+  ]
+}

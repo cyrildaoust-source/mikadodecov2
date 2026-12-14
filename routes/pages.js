@@ -14,7 +14,7 @@ const { shopifyFetch } = require('../lib/shopify/client');
 const { isOutdoor, isTable } = require('../lib/table-collections');
 const { selectInitialVariant } = require('../v3/product-variant');
 const { cached } = require('../lib/cache');
-const { BRAND_COLLECTION_ALIASES, BRAND_HERO_REVIEW, CAMPAIGN_COLLECTIONS, COLLECTION_ALIASES, COLLECTION_TEXTS, FAMILLES_RICHES, INTERNAL_COLLECTION, OG_DEFAULT, ORIGIN, resolveSsrRel } = require('../lib/config');
+const { BRAND_COLLECTION_ALIASES, BRAND_HERO_REVIEW, CAMPAIGN_COLLECTIONS, COLLECTION_ALIASES, COLLECTION_TEXTS, FAMILLES_RICHES, INTERNAL_COLLECTION, NEXT_PAGES, OG_DEFAULT, ORIGIN, resolveSsrRel } = require('../lib/config');
 const { renderPage } = require('../lib/render/layout');
 const { listingTitle, pageTitle, productTitle } = require('../lib/render/seo');
 const { brandText, injectBrandAbout } = require('../lib/brand-texts');
@@ -508,6 +508,7 @@ function htmlTwin(p) {
   const m = /^\/([a-z0-9][a-z0-9-]*)\/?$/.exec(p);
   if (!m) return null;
   const rel = m[1] + '.html';
+  if (NEXT_PAGES.has(rel)) return '/' + rel;           // page Next.js (ADR 0020) : pas de fichier dans v3/
   if (!resolveSsrRel('/' + rel) && rel !== 'produit.html' && rel !== 'produits.html') return null;
   return fs.existsSync(path.join(V3_DIR, rel)) ? '/' + rel : null;
 }

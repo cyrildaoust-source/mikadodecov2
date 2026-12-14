@@ -63,7 +63,7 @@ test('Black Month : terminée le 1er décembre au matin (prolongé au Cyber Mond
 
 test('magasin : une seule source de données structurées pour l’accueil, le contact et Mikado Studio', () => {
   const { renderPage } = require('../lib/render/layout');
-  for (const page of ['index.html', 'contact.html', 'studio.html']) {
+  for (const page of ['index.html', 'studio.html']) {
     const html = renderPage(page);
     assert.match(html, /"@type": "FurnitureStore"/, page);
     assert.match(html, /"streetAddress": "75 Rue du Doyenné"/, page);
@@ -71,4 +71,8 @@ test('magasin : une seule source de données structurées pour l’accueil, le c
     assert.doesNotMatch(html, /STORE-JSONLD/, page);
   }
   assert.match(renderPage('studio.html'), /"@type": "Service"[\s\S]*"name": "Mikado Studio"/);
+  // La page de contact est servie par Next.js (décembre 2026) : même source (lib/store.js) via src/site/legacy.ts.
+  const read = (...parts) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', ...parts), 'utf8');
+  assert.match(read('site', 'pages.ts'), /rel: 'contact\.html'[\s\S]*?storeJsonLd: true/, 'contact : JSON-LD du magasin demandé');
+  assert.match(read('app', '(site)', 'layout.tsx'), /storeJsonLd\(\)/, 'pages Next.js : JSON-LD du magasin depuis lib/store.js');
 });

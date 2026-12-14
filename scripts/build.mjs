@@ -2,7 +2,7 @@
 /**
  * Build — Mikado Deco
  * -------------------
- * Produit `dist/`, le dossier que Vercel sert en statique (vercel.json → outputDirectory).
+ * Produit `public/`, le dossier que Next.js et le CDN Vercel servent en statique (ex-dist/, décembre 2026).
  *
  * 1. Copie de v3/ : feuilles de style, modules, données JSON publiques, images, polices,
  *    robots.txt, llms.txt, favicons… SANS les sources JS/CSS (regroupées à l'étape 2), SANS les pages HTML (gabarits lus par le serveur, qui les
@@ -30,7 +30,7 @@ const assets = require('../lib/assets.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'v3');
 const argIndex = process.argv.indexOf('--out');
-const OUT = argIndex > 0 ? process.argv[argIndex + 1] : join(ROOT, 'dist');
+const OUT = argIndex > 0 ? process.argv[argIndex + 1] : join(ROOT, 'public');   // public/ : servi par Next.js et le CDN Vercel
 const manifest = JSON.parse(readFileSync(join(ROOT, 'data', 'pages.manifest.json'), 'utf8'));
 const STUBS = new Set(manifest.pages.filter((p) => p.role === 'stub' && p.dir !== 'templates').map((p) => p.file));
 
@@ -106,6 +106,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { files, bytes, bundled } = await build();
   const kinds = {};
   for (const f of files) { const ext = f.split('.').pop(); kinds[ext] = (kinds[ext] || 0) + 1; }
-  console.log(`dist/ : ${files.length} fichiers, ${(bytes / 1024 / 1024).toFixed(1)} Mo — ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
-  console.log(`assets ${bundled.version} : ${Object.keys(bundled.js).length} entrées JS, ${Object.keys(bundled.css).length} feuilles de style → dist/assets/`);
+  console.log(`public/ : ${files.length} fichiers, ${(bytes / 1024 / 1024).toFixed(1)} Mo — ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  console.log(`assets ${bundled.version} : ${Object.keys(bundled.js).length} entrées JS, ${Object.keys(bundled.css).length} feuilles de style → public/assets/`);
 }

@@ -10,8 +10,14 @@ v3/designers-data.json.bak-*
 !.env.example
 .context/
 
-# Sortie de `npm run build` (copie des fichiers statiques pour Vercel) — jamais versionnée
+# Sortie de `npm run build` (copie des fichiers statiques, servie par Next.js) — jamais versionnée
 dist/
+public/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
 
 # Manifeste du build (version des assets) lu par le serveur — jamais versionné
 build/
