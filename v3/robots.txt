@@ -1,3 +1,22 @@
+# Robots sans intérêt pour Mikado Deco : outils SEO tiers et collecteurs de
+# données d'entraînement. Ils parcourent des milliers de fiches produits et
+# représentaient environ deux tiers des appels serveur (relevé du 14/12/2026).
+# Les moteurs de recherche (Google, Bing, Apple…) et les assistants qui citent
+# le site (ChatGPT, Perplexity, Claude…) restent autorisés plus bas.
+User-agent: MJ12bot
+User-agent: Reflectionbot
+User-agent: ElevenlabsCrawler
+User-agent: meta-externalagent
+User-agent: SemrushBot
+User-agent: AhrefsBot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+User-agent: PetalBot
+User-agent: Bytespider
+User-agent: CCBot
+Disallow: /
+
 User-agent: *
 Allow: /
 
