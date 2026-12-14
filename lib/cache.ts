@@ -17,46 +17,52 @@
 //   del(key) · delByPrefix(p)   invalidation ciblée (webhook /api/revalidate)
 //   clear() · size() · stats()  outillage et tests
 
-const MAX_ENTRIES = 500;
+export const MAX_ENTRIES = 500;
 const DEFAULT_TTL = 300_000;   // 5 min, comme avant
 
-const store = new Map();       // key → { data, expiry } ; ordre d'insertion = ordre d'éviction
-const stats = { hits: 0, misses: 0, evictions: 0 };
+// Les valeurs gardées sont de formes diverses (menu, marques, fiches…) : chaque lecteur sait
+// ce qu'il a rangé sous sa clé.
+export type CacheEntry<T = any> = { data: T; expiry: number };
 
-function peek(key) {
+const store = new Map<string, CacheEntry>();       // ordre d'insertion = ordre d'éviction
+const counters = { hits: 0, misses: 0, evictions: 0 };
+
+export function peek(key: string): CacheEntry | undefined {
   return store.get(key);
 }
 
-function setEntry(key, entry) {
+export function setEntry<T>(key: string, entry: CacheEntry<T>): CacheEntry<T> {
   if (store.has(key)) store.delete(key);          // ré-insertion en fin → l'entrée redevient « récente »
   store.set(key, entry);
   while (store.size > MAX_ENTRIES) {
-    store.delete(store.keys().next().value);
-    stats.evictions++;
+    const oldest = store.keys().next();
+    if (oldest.done) break;
+    store.delete(oldest.value);
+    counters.evictions++;
   }
   return entry;
 }
 
-async function cached(key, fetcher, ttl = DEFAULT_TTL) {
+export async function cached<T>(key: string, fetcher: () => T | Promise<T>, ttl = DEFAULT_TTL): Promise<T> {
   const now = Date.now();
   const entry = store.get(key);
-  if (entry && entry.expiry > now) { stats.hits++; return entry.data; }
-  stats.misses++;
+  if (entry && entry.expiry > now) { counters.hits++; return entry.data; }
+  counters.misses++;
   const data = await fetcher();
   setEntry(key, { data, expiry: now + ttl });
   return data;
 }
 
-function del(key) { return store.delete(key); }
+export function del(key: string): boolean { return store.delete(key); }
 
-function delByPrefix(prefix) {
+export function delByPrefix(prefix: string): number {
   let n = 0;
   for (const key of [...store.keys()]) if (key.startsWith(prefix)) { store.delete(key); n++; }
   return n;
 }
 
-function clear() { store.clear(); }
-function size() { return store.size; }
-function snapshot() { return { ...stats, size: store.size, max: MAX_ENTRIES }; }
-
-module.exports = { cached, peek, setEntry, del, delByPrefix, clear, size, stats: snapshot, MAX_ENTRIES };
+export function clear(): void { store.clear(); }
+export function size(): number { return store.size; }
+export function stats(): { hits: number; misses: number; evictions: number; size: number; max: number } {
+  return { ...counters, size: store.size, max: MAX_ENTRIES };
+}

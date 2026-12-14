@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { requestLogger, recordShopifyCall, currentTiming, serverTimingHeader } = require('../lib/request-log');
+const { requestLogger, recordShopifyCall, currentTiming, serverTimingHeader } = require('../lib/request-log.ts');
 
 async function withApp(run) {
   const logs = [];

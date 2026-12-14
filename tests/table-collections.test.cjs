@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { isOutdoor, isTable, tablePage, tableSources } = require('../lib/table-collections');
+const { isOutdoor, isTable, tablePage, tableSources } = require('../lib/table-collections.ts');
 
 const table = (id, outdoor = false, collections = ['tables']) => ({ id, handle: 'table-' + id, productType: 'table', tags: outdoor ? ['exterieur'] : [], collections });
 function source(collections, size = 3) {

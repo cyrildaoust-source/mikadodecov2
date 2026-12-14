@@ -1,6 +1,6 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const cache = require('../lib/cache');
+const cache = require('../lib/cache.ts');
 
 beforeEach(() => cache.clear());
 

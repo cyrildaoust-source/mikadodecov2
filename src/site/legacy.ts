@@ -4,7 +4,7 @@
 // type explicite : le reste de src/ ne manipule jamais le module JavaScript directement.
 import assets from '../../lib/assets.js';
 import config from '../../lib/config.js';
-import store from '../../lib/store.js';
+import { storeJsonLd as storeScript } from '../../lib/store.ts';
 import agents from '../../lib/render/agents.js';
 import chrome from '../../lib/render/chrome.js';
 import navigation from '../../lib/render/navigation.js';
@@ -49,7 +49,7 @@ const JSON_LD_SCRIPT = /^\s*<script type="application\/ld\+json">([\s\S]*)<\/scr
 
 // Données structurées du magasin (data/store.json), sans la balise <script> qui les entoure.
 export function storeJsonLd(): string {
-  const match = JSON_LD_SCRIPT.exec(store.storeJsonLd({ studio: false }));
+  const match = JSON_LD_SCRIPT.exec(storeScript({ studio: false }));
   if (!match?.[1]) throw new Error('store : JSON-LD du magasin introuvable');
   return match[1];
 }

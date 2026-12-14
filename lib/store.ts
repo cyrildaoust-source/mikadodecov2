@@ -1,11 +1,11 @@
 // Données structurées du magasin (data/store.json) : une seule source pour l'accueil, la page contact et
 // Mikado Studio, insérée à la place du jeton <!--STORE-JSONLD--> du <template data-head> (lib/render/layout.js).
-const store = require('../data/store.json');
-const { ORIGIN } = require('./config');
+import store from '../data/store.json' with { type: 'json' };
+import { ORIGIN } from './config.js';
 
-const STORE_ID = ORIGIN + '/#magasin';
+export const STORE_ID = ORIGIN + '/#magasin';
 
-function storeNode() {
+export function storeNode() {
   return {
     '@type': 'FurnitureStore',
     '@id': STORE_ID,
@@ -42,9 +42,7 @@ function studioNode() {
   };
 }
 
-function storeJsonLd({ studio = false } = {}) {
+export function storeJsonLd({ studio = false }: { studio?: boolean } = {}): string {
   const graph = studio ? [storeNode(), studioNode()] : [storeNode()];
   return `<script type="application/ld+json">\n${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)}\n</script>`;
 }
-
-module.exports = { STORE_ID, storeJsonLd, storeNode };

@@ -15,7 +15,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
-const { createErrorHandler } = require('./lib/http-errors');   // Express 5 : les promesses rejetées arrivent d'elles-mêmes au gestionnaire
+const { createErrorHandler } = require('./lib/http-errors.ts');   // Express 5 : les promesses rejetées arrivent d'elles-mêmes au gestionnaire
 const { DIST_DIR, V3_DIR } = require('./lib/paths.ts');
 const { PAGES_MANIFEST, PORT } = require('./lib/config');
 const { hashedAssetsEnabled } = require('./lib/assets');
@@ -23,7 +23,7 @@ const { chromeReady, injectChrome } = require('./lib/render/chrome');
 const { renderPage } = require('./lib/render/layout');
 const { navigationReady } = require('./lib/render/navigation');
 const { acceptsHtmlExplicitly, sendMarkdown, markdown404 } = require('./lib/render/agents');
-const { requestLogger } = require('./lib/request-log');
+const { requestLogger } = require('./lib/request-log.ts');
 
 const app = express();
 

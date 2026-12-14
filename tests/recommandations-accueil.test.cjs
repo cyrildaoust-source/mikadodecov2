@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 // Accueil et catalogue mélangés (Cyril, 22 octobre 2026) : du mobilier, pas seulement de petits objets.
-const { rotateSelection } = require('../lib/home-rails');
+const { rotateSelection } = require('../lib/home-rails.ts');
 const { filterScope } = require('../lib/filter-scopes');
 const selection = require('../data/recommandations-accueil.json');
 

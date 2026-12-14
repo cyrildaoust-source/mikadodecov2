@@ -51,7 +51,7 @@ test('overrides : titre, description, image, url, robots ; pas de dimensions pou
 });
 
 test('renderWithOg (cas tardifs des listes) fonctionne sur la page assemblée, sans doublon de canonical', () => {
-  const { renderWithOg } = require('../lib/render/og');
+  const { renderWithOg } = require('../lib/render/og.ts');
   const html = renderWithOg(renderPage('produits.html'), { title: 'Vitra · Mikado Deco', description: 'D', image: 'https://cdn.shopify.com/v.jpg', url: 'https://www.mikadodeco.be/collections/vitra' });
   assert.match(html, /<title>Vitra · Mikado Deco<\/title>/);
   assert.match(html, /canonical" href="https:\/\/www\.mikadodeco\.be\/collections\/vitra"/);

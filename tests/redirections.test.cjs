@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { CACHE_CONTROL, SCHEMA, lookupRedirect, redirectTarget, redirectionStats } = require('../lib/redirections');
+const { CACHE_CONTROL, SCHEMA, lookupRedirect, redirectTarget, redirectionStats } = require('../lib/redirections.ts');
 
 // Table des redirections des anciennes fiches (ADR 0014) : chargée depuis data/redirections.json
 // (livrée par l'importateur), appliquée par /produit.html?handle= et /products/<handle> SEULEMENT

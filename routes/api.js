@@ -5,7 +5,7 @@ const router = express.Router();
 const crypto = require('crypto');
 const { filterScope } = require('../lib/filter-scopes');
 const { clearSearchCache } = require('../lib/services/search');
-const cache = require('../lib/cache');
+const cache = require('../lib/cache.ts');
 const { shopifyFetch } = require('../lib/shopify/client');
 const { CAMPAIGN_COLLECTIONS } = require('../lib/config');
 const { navigationReady } = require('../lib/render/navigation');
@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT_DIR, V3_DIR } = require('../lib/paths.ts');
 const { legalFragment, legalPages } = require('../lib/render/legal');
-const { redirectionStats } = require('../lib/redirections');
+const { redirectionStats } = require('../lib/redirections.ts');
 const { adminStatus: newsletterAdminStatus } = require('../lib/newsletter');
 
 router.get('/index-catalogue/:part.json', async (req, res) => {

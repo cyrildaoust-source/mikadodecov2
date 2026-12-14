@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createErrorHandler, statusOf, wantsJson } = require('../lib/http-errors');
+const { createErrorHandler, statusOf, wantsJson } = require('../lib/http-errors.ts');
 
 // Petite application de test : la même brique que server.js (gestionnaire final, Express 5
 // transmet lui-même les promesses rejetées), avec des routes qui échouent de toutes les façons.
