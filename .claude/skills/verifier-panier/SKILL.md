@@ -17,7 +17,7 @@ Deux vérifications gardent les promesses du panier. Détails, bornes et bugs d�
 
 ## La modification touche-t-elle le code vérifié ?
 
-Couverture, confirmée au commit `89be5a6` :
+Couverture, confirmée au commit `2ce2d89` :
 
 | Fichier | Fonctions | Vérification |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Couverture, confirmée au commit `89be5a6` :
 | `lib/delivery-estimate.js` | `normalizeItems`, `estimateDelivery` | panier.check.mjs |
 | `lib/lead-time.js` | `leadTimeFor`, `parse`, `longest`, `pickupFor`, `longestPickup` | panier.check.mjs |
 
-Pour voir si le code couvert a changé depuis : `git diff 89be5a6 -- v3/cart.mjs v3/cart-drawer.mjs v3/pages/selection.js v3/pages/produit.js v3/product-card.mjs v3/product-grid.mjs lib/catalog-filters.js lib/delivery-estimate.js lib/lead-time.js`.
+Pour voir si le code couvert a changé depuis : `git diff 2ce2d89 -- v3/cart.mjs v3/cart-drawer.mjs v3/pages/selection.js v3/pages/produit.js v3/product-card.mjs v3/product-grid.mjs lib/catalog-filters.js lib/delivery-estimate.js lib/lead-time.js`.
 Un changement de `data/lead-times.json` (marges, fêtes) est couvert sans rien modifier : relancer suffit.
 
 ## Lancer
@@ -68,6 +68,6 @@ Le modèle ne lit pas le code : une modification du tiroir ou de la page sélect
 ## Après un changement voulu
 
 Mettre à jour le modèle ou les gestes de `panier.check.mjs` pour qu'ils décrivent le nouveau code, relancer, puis
-remplacer `89be5a6` ci-dessus par le commit où tu as confirmé que les deux vérifications décrivent le code. Ne
+remplacer `2ce2d89` ci-dessus par le commit de main où tu as confirmé que les deux vérifications décrivent le code. Ne
 l'avance jamais sans avoir relu les fonctions de la table. Pour remettre en ligne une vérification restée en
 retard sur plusieurs changements, la skill pstack `/maintain-formal-verification-skill` donne la marche.
