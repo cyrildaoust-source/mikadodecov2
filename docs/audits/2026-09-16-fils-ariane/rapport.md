@@ -6,7 +6,7 @@ Audit initial du 16 septembre 2026, sur le site public **www.mikadodeco.be**, ve
 
 **Verdict : les destinations contrôlées répondent correctement, mais le parcours n’est pas encore cohérent de bout en bout.** Les principales faiblesses sont la perte de la sélection d’origine, l’absence des familles parentes et deux traitements différents des marques. Une page qui répond en HTTP 200 ne garantit ni un bon classement, ni un retour utile.
 
-[Plan de correction et suivi](PLAN_ACTION.md) · [Ouvrir le schéma en image](schema.png) · [Inventaire des 209 adresses](routes.csv) · [Échantillon des 123 URL produit](produits.csv) · [Parcours observés sur ordinateur](parcours-visuels.csv)
+[Plan de correction et suivi](PLAN_ACTION.md) · [Ouvrir le schéma en image](schema.png) · [Inventaire des 209 adresses](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-16-fils-ariane/routes.csv) · [Échantillon des 123 URL produit](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-16-fils-ariane/produits.csv) · [Parcours observés sur ordinateur](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-16-fils-ariane/parcours-visuels.csv)
 
 ![Schéma des parcours observés et de la hiérarchie proposée, avec un retour distinct vers la sélection d’origine](schema.png)
 
