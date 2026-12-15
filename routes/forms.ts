@@ -1,11 +1,17 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // Routes formulaires : contact, newsletter (et son OAuth Shopify).
 // Extrait de server.js (phase 1 du plan d'architecture, octobre 2026) — code déplacé, pas réécrit.
-import express from 'express';
+import express, { type Response } from 'express';
 const router = express.Router();
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
-import { notifyByEmail, subscribe } from '../lib/newsletter.ts';
+import { notifyByEmail, subscribe, type Saved } from '../lib/newsletter.ts';
+import { errorMessage, isRecord } from '../lib/guards.ts';
+
+// Champ d'un corps JSON reçu du navigateur ; la valeur par défaut remplace un champ absent.
+const bodyField = (body: unknown, key: string, fallback: unknown = undefined): unknown => {
+  const value = isRecord(body) ? body[key] : undefined;
+  return value === undefined ? fallback : value;
+};
 import { ORIGIN } from '../lib/config.ts';
 
 // ─── RATE-LIMIT ANTI-ABUS (in-memory, best-effort par instance serverless) ──
@@ -28,9 +34,11 @@ router.post('/api/contact', formLimiter, async (req, res) => {
   try {
     // Honeypot anti-bot : champ masqué qu'un humain ne remplit jamais. Si rempli
     // → faux succès silencieux (on ne révèle pas le piège, on ne traite rien).
-    if (String(req.body?.hp_field || '').trim()) return res.json({ ok: true });
+    const body: unknown = req.body;
+    if (String(bodyField(body, 'hp_field') || '').trim()) return res.json({ ok: true });
 
-    const { name = '', email = '', telephone = '', projet = '', message = '', source = 'website' } = req.body || {};
+    const name = bodyField(body, 'name', ''), email = bodyField(body, 'email', ''), telephone = bodyField(body, 'telephone', '');
+    const projet = bodyField(body, 'projet', ''), message = bodyField(body, 'message', ''), source = bodyField(body, 'source', 'website');
 
     const cleanName    = String(name).trim().slice(0, 120);
     const cleanEmail   = String(email).trim().toLowerCase().slice(0, 200);
@@ -71,7 +79,7 @@ router.post('/api/contact', formLimiter, async (req, res) => {
         `E-mail : ${cleanEmail}`,
         cleanPhone  ? `Téléphone : ${cleanPhone}` : null,
         cleanProjet ? `Objet : ${cleanProjet}`    : null,
-        `Source : ${source}`,
+        `Source : ${String(source)}`,
         `Reçu : ${submission.ts}`,
         '',
         cleanMessage,
@@ -91,7 +99,7 @@ router.post('/api/contact', formLimiter, async (req, res) => {
           console.warn('[contact] resend failed:', r.status, detail.slice(0, 300));
         }
       } catch (e) {
-        console.warn('[contact] resend error:', e.message);
+        console.warn('[contact] resend error:', errorMessage(e));
       }
     }
 
@@ -105,7 +113,7 @@ router.post('/api/contact', formLimiter, async (req, res) => {
         });
         if (wr.ok) delivered = true;
       } catch (e) {
-        console.warn('[contact] webhook failed:', e.message);
+        console.warn('[contact] webhook failed:', errorMessage(e));
       }
     }
 
@@ -115,7 +123,7 @@ router.post('/api/contact', formLimiter, async (req, res) => {
     if (hasChannel && !delivered) return res.status(502).json({ error: 'delivery_failed' });
     res.json({ ok: true });
   } catch (err) {
-    console.error('[contact] error:', err.message);
+    console.error('[contact] error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'server_error' });
   }
 });
@@ -123,24 +131,27 @@ router.post('/api/contact', formLimiter, async (req, res) => {
 // offline token is copied into Vercel as SHOPIFY_ADMIN_TOKEN; this route then closes.
 const NEWSLETTER_OAUTH_COOKIE = '__Host-mikado-newsletter-oauth';
 const NEWSLETTER_OAUTH_REDIRECT = 'https://www.mikadodeco.be/api/shopify/newsletter/callback';
-const newsletterOAuthHeaders = (res) => res.set({
+const newsletterOAuthHeaders = (res: Response): Response => res.set({
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
   'X-Robots-Tag': 'noindex, nofollow',
 });
-const newsletterOAuthReady = () =>
-  process.env.SHOPIFY_ADMIN_DOMAIN === 'cqnfzf-qb.myshopify.com' &&
-  !!process.env.SHOPIFY_ADMIN_CLIENT_ID && !!process.env.SHOPIFY_ADMIN_CLIENT_SECRET;
+// Identifiants de l'application, seulement quand la boutique attendue est configurée.
+const newsletterOAuthApp = (): { clientId: string; clientSecret: string } | null => {
+  const clientId = process.env.SHOPIFY_ADMIN_CLIENT_ID, clientSecret = process.env.SHOPIFY_ADMIN_CLIENT_SECRET;
+  return process.env.SHOPIFY_ADMIN_DOMAIN === 'cqnfzf-qb.myshopify.com' && clientId && clientSecret ? { clientId, clientSecret } : null;
+};
 router.get('/api/shopify/newsletter/connect', formLimiter, (req, res) => {
   newsletterOAuthHeaders(res);
   if (process.env.SHOPIFY_ADMIN_TOKEN) return res.status(410).send('Connexion déjà terminée.');
-  if (!newsletterOAuthReady()) return res.status(503).send('Application non configurée.');
+  const app = newsletterOAuthApp();
+  if (!app) return res.status(503).send('Application non configurée.');
   const state = crypto.randomBytes(32).toString('hex');
   res.cookie(NEWSLETTER_OAUTH_COOKIE, state, {
     httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 10 * 60 * 1000,
   });
   const params = new URLSearchParams({
-    client_id: process.env.SHOPIFY_ADMIN_CLIENT_ID,
+    client_id: app.clientId,
     scope: 'read_customers,write_customers',
     redirect_uri: NEWSLETTER_OAUTH_REDIRECT,
     state,
@@ -150,7 +161,8 @@ router.get('/api/shopify/newsletter/connect', formLimiter, (req, res) => {
 router.get('/api/shopify/newsletter/callback', formLimiter, async (req, res) => {
   newsletterOAuthHeaders(res);
   if (process.env.SHOPIFY_ADMIN_TOKEN) return res.status(410).send('Connexion déjà terminée.');
-  if (!newsletterOAuthReady()) return res.status(503).send('Application non configurée.');
+  const app = newsletterOAuthApp();
+  if (!app) return res.status(503).send('Application non configurée.');
   const params = new URL(req.originalUrl, ORIGIN).searchParams;
   const keys = [...params.keys()];
   if (new Set(keys).size !== keys.length) return res.status(400).send('Paramètres dupliqués.');
@@ -163,13 +175,13 @@ router.get('/api/shopify/newsletter/callback', formLimiter, async (req, res) => 
   res.clearCookie(NEWSLETTER_OAUTH_COOKIE, { secure: true, sameSite: 'lax', path: '/' });
   const shop = params.get('shop');
   const code = params.get('code');
-  const hmac = params.get('hmac');
-  if (shop !== 'cqnfzf-qb.myshopify.com' || !code || !/^[a-f0-9]{64}$/i.test(hmac || ''))
+  const hmac = params.get('hmac') || '';
+  if (shop !== 'cqnfzf-qb.myshopify.com' || !code || !/^[a-f0-9]{64}$/i.test(hmac))
     return res.status(400).send('Réponse Shopify invalide.');
   const message = [...params.entries()].filter(([key]) => key !== 'hmac')
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => key + '=' + value).join('&');
-  const expected = crypto.createHmac('sha256', process.env.SHOPIFY_ADMIN_CLIENT_SECRET)
+  const expected = crypto.createHmac('sha256', app.clientSecret)
     .update(message).digest('hex');
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(hmac.toLowerCase())))
     return res.status(403).send('Signature Shopify invalide.');
@@ -178,20 +190,20 @@ router.get('/api/shopify/newsletter/callback', formLimiter, async (req, res) => 
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: new URLSearchParams({
-        client_id: process.env.SHOPIFY_ADMIN_CLIENT_ID,
-        client_secret: process.env.SHOPIFY_ADMIN_CLIENT_SECRET,
+        client_id: app.clientId,
+        client_secret: app.clientSecret,
         code,
       }),
       signal: AbortSignal.timeout(15000),
     });
     if (!tokenResponse.ok) return res.status(502).send('Échange du jeton refusé par Shopify (' + tokenResponse.status + ').');
-    const data = await tokenResponse.json();
-    if (!data.access_token || data.expires_in || !(data.scope || '').split(',').includes('write_customers'))
+    const data: unknown = await tokenResponse.json();
+    if (!isRecord(data) || !data.access_token || data.expires_in || !String(data.scope || '').split(',').includes('write_customers'))
       return res.status(502).send('Jeton Shopify ou autorisations inattendus.');
     const safeToken = String(data.access_token).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return res.type('html').send('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Connexion Shopify</title><body><h1>Connexion Shopify autorisée</h1><p>Copiez ce jeton une seule fois dans Vercel, variable SHOPIFY_ADMIN_TOKEN pour Production et Preview. Ne le partagez pas.</p><textarea id="shopify-token" readonly rows="3" cols="90">' + safeToken + '</textarea></body></html>');
   } catch (error) {
-    console.warn('[newsletter-oauth] token exchange failed:', error.name);
+    console.warn('[newsletter-oauth] token exchange failed:', error instanceof Error ? error.name : typeof error);
     return res.status(502).send('Connexion Shopify momentanément indisponible.');
   }
 });
@@ -203,21 +215,25 @@ router.get('/api/shopify/newsletter/callback', formLimiter, async (req, res) => 
 router.post('/api/newsletter', formLimiter, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    if (String(req.body?.hp_field || '').trim()) return res.json({ ok: true }); // honeypot anti-bot (faux succès)
+    const body: unknown = req.body;
+    if (String(bodyField(body, 'hp_field') || '').trim()) return res.json({ ok: true }); // honeypot anti-bot (faux succès)
 
-    const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 200);
+    const email = String(bodyField(body, 'email') || '').trim().toLowerCase().slice(0, 200);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'email_invalid' });
     }
     // Origine de l'inscription (tag Shopify `newsletter-footer` / `newsletter-popup`, ADR 0017).
-    const source = ['footer', 'popup'].includes(req.body?.source) ? req.body.source : '';
+    const requested = bodyField(body, 'source');
+    const source = requested === 'footer' || requested === 'popup' ? requested : '';
     // Chaque client Admin configuré est essayé (jeton fixe, puis identifiants) avant le repli par e-mail.
-    let { saved, reasons } = await subscribe(email, { source });
+    const subscription = await subscribe(email, { source });
+    const { reasons } = subscription;
+    let saved: Saved | 'email' | 'webhook' | null = subscription.saved;
     const reason = reasons.join(' ; ');
     if (!saved) console.warn('[newsletter] shopify failed:', reason);
     if (!saved) {
       try { if (await notifyByEmail(email, reason)) saved = 'email'; }
-      catch (e) { console.warn('[newsletter] email failed:', e.message); }
+      catch (e) { console.warn('[newsletter] email failed:', errorMessage(e)); }
     }
     if (process.env.NEWSLETTER_WEBHOOK_URL) {
       try {
@@ -226,13 +242,13 @@ router.post('/api/newsletter', formLimiter, async (req, res) => {
           body: JSON.stringify({ type: 'newsletter', email, saved, ts: new Date().toISOString() }),
         });
         if (r.ok) saved ||= 'webhook';
-      } catch (e) { console.warn('[newsletter] webhook failed:', e.message); }
+      } catch (e) { console.warn('[newsletter] webhook failed:', errorMessage(e)); }
     }
-    console.log('[newsletter]', JSON.stringify({ ts: new Date().toISOString(), saved, source, ...(['created', 'subscribed'].includes(saved) ? {} : { reason }) }));
+    console.log('[newsletter]', JSON.stringify({ ts: new Date().toISOString(), saved, source, ...(saved === 'created' || saved === 'subscribed' ? {} : { reason }) }));
     if (!saved) return res.status(502).json({ error: 'delivery_failed' });
     res.json({ ok: true, saved });
   } catch (err) {
-    console.error('[newsletter] error:', err.message);
+    console.error('[newsletter] error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'server_error' });
   }
 });

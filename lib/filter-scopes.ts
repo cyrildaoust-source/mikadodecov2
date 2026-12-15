@@ -180,6 +180,11 @@ function designerScope(slug: string): PageScope | null {
     ogDescription: d.bio || `Les pièces signées ${d.name} chez Mikado Deco. Retrait à Uccle, livraison en Belgique.`,
   });
 }
+// Page filtrée servie telle quelle : tous ses textes de page sont présents (une rubrique de mots de tags n'en a pas).
+const PAGE_TEXTS = ['basePath', 'heading', 'sub', 'formLabel', 'sortLabel', 'empty', 'all', 'unavailable'] as const;
+export function isPageScope(scope: FilterScope): scope is PageScope {
+  return PAGE_TEXTS.every(field => typeof scope[field] === 'string');
+}
 function filterScope(handle: string): FilterScope | null {
   if (handle === 'chaises') return CHAIRS;
   if (handle === GIFTS.handle) return GIFTS;

@@ -1,7 +1,6 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // Routes /api/* de lecture : recherche, index, catalogue, produits, marques, menu, collections, promos, revalidation.
 // Extrait de server.js (phase 1 du plan d'architecture, octobre 2026) — code déplacé, pas réécrit.
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 const router = express.Router();
 import crypto from 'node:crypto';
 import { filterScope } from '../lib/filter-scopes.ts';
@@ -20,14 +19,19 @@ import { ROOT_DIR, V3_DIR } from '../lib/paths.ts';
 import { legalFragment, legalPages } from '../lib/render/legal.ts';
 import { redirectionStats } from '../lib/redirections.ts';
 import { adminStatus as newsletterAdminStatus } from '../lib/newsletter.ts';
+import { errorMessage, isRecord, queryText } from '../lib/guards.ts';
+
+// Statut HTTP porté par une erreur Shopify, s'il y en a un.
+const statusOf = (error: unknown): number | undefined => (isRecord(error) && typeof error.status === 'number' ? error.status : undefined);
 
 router.get('/index-catalogue/:part.json', async (req, res) => {
   // Adresses fixes, sans paramètre : personne ne peut forcer de nouvelles constructions via le CDN.
   if (!INDEX_PART_NAMES.has(req.params.part) || Object.keys(req.query).length) return res.status(404).set('Cache-Control', 'no-store').end();
   try {
     const result = await indexPart(req.params.part);
+    if (!result) return res.status(404).set('Cache-Control', 'no-store').end();
     // Index dans Blob : on y renvoie (lisible par le CDN), rien n'est construit ici.
-    if (result.redirect) { res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600'); return res.redirect(302, result.redirect); }
+    if ('redirect' in result) { res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600'); return res.redirect(302, result.redirect); }
     const { gzip, builtAt, count } = result;
     res.set({
       'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip',
@@ -38,7 +42,7 @@ router.get('/index-catalogue/:part.json', async (req, res) => {
     });
     return res.send(gzip);
   } catch (error) {
-    console.warn('[index-catalogue]', error.message);
+    console.warn('[index-catalogue]', errorMessage(error));
     return res.status(503).set({ 'Cache-Control': 'no-store', 'Retry-After': '60' }).json({ error: 'index_unavailable' });
   }
 });
@@ -48,18 +52,18 @@ router.get('/api/catalog/:handle',async (req,res)=>{
   if (!scope) return res.status(404).json({error:'catalog_not_found'});
   // Même politique que la page qu'il complète (pagination, filtres) : 1 min à l'edge.
   try { res.set('Cache-Control','public, s-maxage=60, stale-while-revalidate=600').json(await getScopePage(scope, req.query)); }
-  catch(error) { console.warn('[catalog-api]',scope.handle,error.message);res.status(503).json({error:'Cette sélection ne peut pas être chargée. Réessayez.'}); }
+  catch(error) { console.warn('[catalog-api]',scope.handle,errorMessage(error));res.status(503).json({error:'Cette sélection ne peut pas être chargée. Réessayez.'}); }
 });
 // ─── API: RAILS DE L'ACCUEIL (mêmes produits que le rendu serveur) ─────
 router.get('/api/home-rails', async (req, res) => {
   try { res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600').json(await getHomeRails()); }
-  catch (err) { console.error('Home rails error:', err.message); res.status(503).set('Cache-Control', 'no-store').json({ error: 'home_rails_unavailable' }); }
+  catch (err) { console.error('Home rails error:', errorMessage(err)); res.status(503).set('Cache-Control', 'no-store').json({ error: 'home_rails_unavailable' }); }
 });
 // Réponses API cachables à l'edge. vercel.json ne force plus `no-store` sur /api/* :
 // chaque endpoint décide. s-maxage = durée servie depuis le CDN sans toucher la
 // fonction ; stale-while-revalidate = fenêtre où l'edge sert l'ancienne réponse en
 // la rafraîchissant en arrière-plan. Les erreurs (catch) repassent en no-store.
-function apiCache(res, seconds, swr = 3600) {
+function apiCache(res: Response, seconds: number, swr = 3600): void {
   res.set('Cache-Control', `public, s-maxage=${seconds}, stale-while-revalidate=${swr}`);
 }
 router.get('/api/products', async (req, res) => {
@@ -67,13 +71,13 @@ router.get('/api/products', async (req, res) => {
     apiCache(res, 300);
     const { paginated, cursor, limit, tags, cats, brand, q } = req.query;
     if (paginated || cursor || limit || tags || cats || brand || q) {
-      const page = await getProductsPage(limit, cursor, tags, cats, brand, q);
+      const page = await getProductsPage(limit, queryText(cursor), tags, cats, brand, q);
       return res.json(page);
     }
     const products = await getProducts();
     res.json(products);
   } catch (err) {
-    console.error('Products error:', err.message);
+    console.error('Products error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger les produits.' });
   }
 });
@@ -85,7 +89,7 @@ router.get('/api/brands', async (req, res) => {
     const brands = await getActiveBrands();
     res.json(brands);
   } catch (err) {
-    console.error('Brands error:', err.message);
+    console.error('Brands error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger les marques.' });
   }
 });
@@ -93,10 +97,10 @@ router.get('/api/brands', async (req, res) => {
 router.get('/api/predictive', async (req, res) => {
   try {
     const data = await getPredictive(req.query.q);
-    res.set('Cache-Control', data.resultsUrl ? 'no-store' : 'public, max-age=60, s-maxage=60, stale-while-revalidate=600');
+    res.set('Cache-Control', 'resultsUrl' in data && data.resultsUrl ? 'no-store' : 'public, max-age=60, s-maxage=60, stale-while-revalidate=600');
     res.json(data);
   } catch (err) {
-    console.error('Predictive error:', err.message);
+    console.error('Predictive error:', errorMessage(err));
     res.status(503).set('Cache-Control','no-store').json({ error: 'Recherche indisponible.' });
   }
 });
@@ -111,7 +115,7 @@ router.get('/api/menu', async (req, res) => {
     apiCache(res, 300);
     res.json(menu);
   } catch (err) {
-    console.warn('Menu fetch failed:', err.message);
+    console.warn('Menu fetch failed:', errorMessage(err));
     res.set('Cache-Control', 'no-store').json({ ok: false, items: [] });
   }
 });
@@ -123,7 +127,7 @@ router.get('/api/collections', async (req, res) => {
     const collections = await getCollections();
     res.json(collections);
   } catch (err) {
-    console.error('Collections error:', err.message);
+    console.error('Collections error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger les collections.' });
   }
 });
@@ -138,14 +142,15 @@ router.get('/api/product/:handle', async (req, res) => {
     apiCache(res, 300);
     res.json(product);
   } catch (err) {
-    console.error('Product fetch error:', err.message);
+    console.error('Product fetch error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger ce produit.' });
   }
 });
 router.get('/api/collection/:handle/products', async (req, res) => {
   try {
     const { handle } = req.params;
-    const { cursor, limit, tag, brand } = req.query;
+    const { limit, brand } = req.query;
+    const cursor = queryText(req.query.cursor), tag = queryText(req.query.tag);
     let payload = await collectionProductsFor(handle, limit, cursor, tag, brand);
     const campaign = CAMPAIGN_COLLECTIONS[handle];
     if (!payload && campaign && !cursor && !tag && !brand) {
@@ -158,7 +163,7 @@ router.get('/api/collection/:handle/products', async (req, res) => {
     apiCache(res, 300);
     res.json(payload);
   } catch (err) {
-    console.error('Collection products error:', err.message);
+    console.error('Collection products error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger la collection.' });
   }
 });
@@ -177,7 +182,7 @@ router.get('/api/build', (req, res) => {
 // Accepte (a) un webhook Shopify signé (HMAC-SHA256 sur le corps brut) OU
 // (b) un token porteur pour les revalidations manuelles. Sinon 401.
 // Fail-closed : si aucun secret n'est configuré, toute requête tombe en 401.
-function verifyShopifyHmac(req) {
+function verifyShopifyHmac(req: Request): boolean {
   const secret = process.env.SHOPIFY_WEBHOOK_SECRET;
   const sent   = req.get('X-Shopify-Hmac-Sha256');
   if (!secret || !sent || !req.rawBody) return false;
@@ -188,16 +193,16 @@ function verifyShopifyHmac(req) {
 }
 // Jeton porteur attendu en `Authorization: Bearer <secret>` (ou ?token= si allowQuery), comparé en
 // temps constant. Fail-closed : sans secret configuré, rien ne passe.
-function bearerMatches(req, secret, { allowQuery = false } = {}) {
+function bearerMatches(req: Request, secret: string | undefined, { allowQuery = false }: { allowQuery?: boolean } = {}): boolean {
   if (!secret) return false;
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') || '');   // le schéma Bearer est exigé
-  const sent = bearer ? bearer[1] : (allowQuery ? String(req.query.token || '') : '');
+  const sent = bearer ? bearer[1] ?? '' : (allowQuery ? String(req.query.token || '') : '');
   if (!sent) return false;
   const a = Buffer.from(sent);
   const b = Buffer.from(secret);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const hasValidToken = (req) => bearerMatches(req, process.env.REVALIDATE_TOKEN, { allowQuery: true });
+const hasValidToken = (req: Request): boolean => bearerMatches(req, process.env.REVALIDATE_TOKEN, { allowQuery: true });
 // ─── API: CONSTRUCTION DE L'INDEX CATALOGUE → BLOB ─────
 // Appelée toutes les 30 min par .github/workflows/warm-cache.yml avec
 // `Authorization: Bearer CATALOG_INDEX_SECRET` (le Cron Vercel du plan Hobby ne permet
@@ -207,8 +212,8 @@ const hasValidToken = (req) => bearerMatches(req, process.env.REVALIDATE_TOKEN, 
 // Deux déclencheurs : le Cron Vercel (GET toutes les 10 min, Authorization: Bearer <CRON_SECRET>, vercel.json) et le
 // workflow GitHub warm-cache (POST, CATALOG_INDEX_SECRET), gardé en secours : GitHub ne tient pas ses horaires (passages
 // espacés de 3 à 5 h constatés le 21 octobre 2026, promo terminée encore affichée sur la page Promotions).
-const cronAuthorized = (req) => bearerMatches(req, process.env.CRON_SECRET) || bearerMatches(req, process.env.CATALOG_INDEX_SECRET);
-async function rebuildCatalogIndex(req, res) {
+const cronAuthorized = (req: Request): boolean => bearerMatches(req, process.env.CRON_SECRET) || bearerMatches(req, process.env.CATALOG_INDEX_SECRET);
+async function rebuildCatalogIndex(req: Request, res: Response) {
   res.set('Cache-Control', 'no-store');
   if (!cronAuthorized(req)) return res.status(401).json({ error: 'unauthorized' });
   if (!blobConfigured()) return res.status(503).json({ error: 'blob_not_configured' });
@@ -217,11 +222,11 @@ async function rebuildCatalogIndex(req, res) {
     console.log(`[catalog-index] écrit dans Blob : ${meta.count} produits, ${meta.parts} parties, ${meta.ms} ms`);
     // Black Month : pièces remisées précalculées pour toutes les instances (lib/services/black-month.js), ~10 s de plus ;
     // sauté si l'index a déjà pris longtemps (durée maximale de la fonction), repris au passage suivant.
-    if (meta.ms < 40_000) await storeBlackMonth().then(n => n != null && console.log(`[black-month] ${n} pièces écrites dans Blob`)).catch(error => console.warn('[black-month] précalcul impossible :', error.message));
+    if (meta.ms < 40_000) await storeBlackMonth().then(n => n != null && console.log(`[black-month] ${n} pièces écrites dans Blob`)).catch((error: unknown) => console.warn('[black-month] précalcul impossible :', errorMessage(error)));
     res.json({ ok: true, builtAt: meta.builtAt, count: meta.count, parts: meta.parts, ms: meta.ms });
   } catch (error) {
-    console.error('[catalog-index] construction impossible :', error.message);
-    res.status(error.status || 502).json({ error: 'index_build_failed' });
+    console.error('[catalog-index] construction impossible :', errorMessage(error));
+    res.status(statusOf(error) || 502).json({ error: 'index_build_failed' });
   }
 }
 router.get('/api/cron/catalog-index', rebuildCatalogIndex);
@@ -250,7 +255,7 @@ router.get('/api/promos', async (req, res) => {
     apiCache(res, 60, 600);
     res.json(promos);
   } catch (err) {
-    console.error('Promos error:', err.message);
+    console.error('Promos error:', errorMessage(err));
     res.status(500).set('Cache-Control', 'no-store').json({ error: 'Impossible de charger les promotions.' });
   }
 });
@@ -268,14 +273,14 @@ router.get('/api/health', async (req, res) => {
       shopifyFetch('{ shop { name } }'),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout 3 s')), 3000)),
     ]);
-  } catch (error) { shopify = 'down: ' + error.message; }
+  } catch (error) { shopify = 'down: ' + errorMessage(error); }
   // Contenu rendu depuis la source (ADR 0013) : les sources sont-elles embarquées, les pages se rendent-elles ?
-  const content = { sources: { legal: fs.existsSync(path.join(ROOT_DIR, 'docs', 'legal', 'mentions-legales.md')) } };
-  try { legalFragment('mentions-legales.html'); content.legal = legalPages().length + ' pages'; } catch (e) { content.legal = 'erreur : ' + e.message; }
+  const content: { sources: { legal: boolean }; legal?: string } = { sources: { legal: fs.existsSync(path.join(ROOT_DIR, 'docs', 'legal', 'mentions-legales.md')) } };
+  try { legalFragment('mentions-legales.html'); content.legal = legalPages().length + ' pages'; } catch (e) { content.legal = 'erreur : ' + errorMessage(e); }
   // Application Admin de l'inscription newsletter (ADR 0017) : une lecture par mode, cachée 5 min ; informatif.
-  let newsletter;
+  let newsletter: unknown;
   try { newsletter = await Promise.race([newsletterAdminStatus(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout 4 s')), 4000))]); }
-  catch (error) { newsletter = { admin: 'down: ' + error.message }; }
+  catch (error) { newsletter = { admin: 'down: ' + errorMessage(error) }; }
   const ok = shopify === 'ok';
   res.status(ok ? 200 : 503).json({
     status: ok ? 'ok' : 'degraded',

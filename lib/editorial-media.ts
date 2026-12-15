@@ -91,7 +91,9 @@ function editorialHero(photo: EditorialPhoto | null | undefined): Hero | null {
   };
 }
 
-function injectCollectionHero(html: string, hero: Hero | null): string {
+// Bandeau posé sur une page : les dimensions de la photo ne sont connues que pour les bandeaux du manifeste.
+export type HeroView = Omit<Hero, 'width' | 'height'> & Partial<Pick<Hero, 'width' | 'height'>>;
+function injectCollectionHero(html: string, hero: HeroView | null): string {
   if (!hero) return html;
   const seed = JSON.stringify(hero).replace(/</g, '\\u003c');
   const dimensions = hero.width && hero.height ? ` width="${hero.width}" height="${hero.height}"` : '';

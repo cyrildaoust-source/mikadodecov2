@@ -34,11 +34,13 @@ const BRAND_HERO_REVIEW = process.env.BRAND_HERO_REVIEW === '1';
 // this empty state with the usual product cards and configurators.
 // Source unique : data/campaigns.json (voir sa _note).
 const CAMPAIGNS = campaigns;
-const CAMPAIGN_COLLECTIONS = CAMPAIGNS.collections;
+type Campaign = (typeof CAMPAIGNS.collections)[keyof typeof CAMPAIGNS.collections];
+const CAMPAIGN_COLLECTIONS: Record<string, Campaign | undefined> = CAMPAIGNS.collections;
 // Textes de page tenus par le site, quel que soit le texte de la collection Shopify.
 // Promotions (demande du 4 octobre) : une phrase générale qui ne met aucune offre
 // en avant ; le détail de chaque offre figure sur ses cartes et ses fiches.
-const COLLECTION_TEXTS = CAMPAIGNS.collectionTexts;
+type CollectionText = { heroDescription: string; description: string; gridTitle?: string };
+const COLLECTION_TEXTS: Record<string, CollectionText | undefined> = CAMPAIGNS.collectionTexts;
 // Shopify schedules the actual Home Stories discounts. The storefront uses
 // the same dates to expose the campaign in the generic Promotions catalogue,
 // without tagging the products early (which would advertise a discount before

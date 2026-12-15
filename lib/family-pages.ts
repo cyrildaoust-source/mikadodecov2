@@ -16,7 +16,7 @@ export interface RailCategory extends FramedPhoto {
   handle: string;
   title: string;
 }
-interface Family {
+export interface Family {
   title: string;
   description: string;
   hero: string;
@@ -28,7 +28,7 @@ interface Family {
   icons?: boolean;
   featured?: { title: string; handles?: string[] };
   inspiration: { title: string; items: (FramedPhoto & { href: string; title: string })[] };
-  brands: (FramedPhoto & { slug: string; name: string; logo?: string })[];
+  brands: (FramedPhoto & { slug: string; name: string; logo?: string; heroPosition?: string })[];
   categories: RailCategory[];
 }
 const FAMILIES: Record<string, Family | undefined> = families;

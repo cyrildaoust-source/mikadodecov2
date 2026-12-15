@@ -126,12 +126,29 @@ export interface RecommendationsResponse {
   sceneTextiles?: RefNodes;
   sceneLighting?: RefNodes;
 }
-type DiscountAllocation = { title?: string | null; code?: string | null };
+export type DiscountAllocation = { title?: string | null; code?: string | null; discountedAmount: Money };
+type CartCost = { subtotalAmount: Money; totalAmount: Money };
+export interface CartLineNode {
+  id: string;
+  quantity: number;
+  cost: CartCost;
+  discountAllocations?: DiscountAllocation[] | null;
+  merchandise?: { id?: string; product?: { tags?: string[] } } | null;
+}
+export type UserError = { field?: string[] | null; message: string };
+// Réponse de CART_PREVIEW_MUTATION (aperçu du panier et sonde des remises).
 export interface CartPreviewResponse {
   cartCreate?: {
     cart?: {
+      id: string;
+      cost: CartCost;
       discountAllocations?: DiscountAllocation[] | null;
-      lines?: { edges: { node: { discountAllocations?: DiscountAllocation[] | null } }[] } | null;
+      lines?: { edges: { node: CartLineNode }[] } | null;
     } | null;
+    userErrors?: UserError[] | null;
   } | null;
+}
+// Réponse de CART_CREATE_MUTATION.
+export interface CartCreateResponse {
+  cartCreate?: { cart?: { id: string; checkoutUrl: string } | null; userErrors?: UserError[] | null } | null;
 }

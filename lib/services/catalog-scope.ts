@@ -241,7 +241,9 @@ async function blobMeta(): Promise<IndexMeta | null> {
   metaCache = { at: Date.now(), meta };
   return meta;
 }
-async function indexPart(part: string) {
+// Partie d'index : adresse Blob où renvoyer, ou texte gzippé construit ici.
+type IndexPart = { redirect: string; builtAt?: number; count?: number } | { gzip: Buffer; builtAt: number; count: number };
+async function indexPart(part: string): Promise<IndexPart | null> {
   if (!INDEX_PART_NAMES.has(part)) return null;
   // Index déjà dans Blob : on y renvoie, aucune construction dans la requête.
   if (store.blobConfigured()) {

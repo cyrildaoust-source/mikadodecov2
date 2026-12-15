@@ -28,15 +28,20 @@ type List = (options: { prefix: string; limit: number }) => Promise<{ blobs?: { 
 type Fetch = (url: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json' | 'text'>>;
 const blobPut: Put = (...a) => blobSdk.put(...a);
 const blobList: List = (...a) => blobSdk.list(...a);
+const isOptionalNumber = (value: unknown): value is number | undefined => value === undefined || typeof value === 'number';
 export interface IndexMeta {
   version: 1;
+  // Écrits par writeIndex ; un meta plus ancien peut ne pas les porter.
+  builtAt?: number;
+  buildMs?: number;
+  count?: number;
   parts: number;
   urls: Record<string, string>;
   writtenAt?: string;
-  [field: string]: unknown;
 }
 const isMeta = (value: unknown): value is IndexMeta => isRecord(value) && value.version === 1 && isRecord(value.urls)
-  && Object.values(value.urls).every((url) => typeof url === 'string') && Number.isInteger(value.parts);
+  && Object.values(value.urls).every((url) => typeof url === 'string') && Number.isInteger(value.parts)
+  && isOptionalNumber(value.builtAt) && isOptionalNumber(value.buildMs) && isOptionalNumber(value.count);
 
 
 function blobConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
