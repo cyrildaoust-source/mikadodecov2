@@ -5,6 +5,7 @@ const { imageIdentity } = productVariant;
 import { IN_STOCK, leadTimeFor, onOrderLabel } from './lead-time.ts';
 import { flagsFor } from './christmas.ts';
 import { isOwnVendor } from './config.ts';
+import { isPromoTagged } from './promo-tags.ts';
 import type { Product, ProductVariant } from './shopify/product-mapper.ts';
 
 // Métachamp de filtre (requête du catalogue, lib/chair-catalog.ts) : valeur brute, ou références à des métaobjets.
@@ -280,6 +281,8 @@ function variantPresentation(v: PresentedVariant, card: Pick<CatalogCard, 'brand
   return { variantId: v.id, matchedVariantId: v.id, finishLabel: v.finishLabel, price: v.price, priceIsExact: true,
     image: v.image || card.image, image2: variantHoverImage(v, card), compareAt: v.compareAtPrice !== null && v.compareAtPrice > v.price ? v.compareAtPrice : null,
     available: v.available, purchaseDisabled: !v.available, inStock: Boolean(stock),
+    // Article en promotion en stock : le panier ne dépasse jamais ce stock (v3/cart.mjs, lineCap).
+    cartMax: stock && isPromoTagged(card.tags) ? v.qty : null,
     // Même libellé que les cartes rendues depuis Shopify (mapProduct).
     availabilityLabel: card.giftCard ? GIFT_CARD_LABEL : !v.available ? 'Indisponible' : stock ? 'En stock · livraison ' + IN_STOCK : onOrderLabel(leadTime),
     christmas: card.giftCard ? null : flagsFor(leadTime) };

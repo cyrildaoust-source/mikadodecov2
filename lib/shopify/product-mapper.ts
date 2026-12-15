@@ -5,6 +5,7 @@ const { selectInitialVariant } = productVariant;
 import { leadTimeFor, PICKUP_READY } from '../lead-time.ts';
 import { flagsFor } from '../christmas.ts';
 import { holidayNotice } from '../holiday-notice.ts';
+import { isPromoTagged } from '../promo-tags.ts';
 import type { ProductNode, ProductRefNode, VariantNode } from './types.ts';
 
 // Map fine-grained Shopify product types (Fermob/HAY use FR labels) to the
@@ -173,6 +174,8 @@ function mapProduct(node: ProductNode, opts: { full?: boolean } = {}) {
     // Raw Shopify tags exposed so the front can react to product flags
     // (e.g. `delai-long`, `badge:nouveau`) without an extra API.
     tags:        node.tags || [],
+    // En promotion au sens du contrat (balises de raison, lib/promo-tags.ts) : la fiche plafonne l'ajout au stock.
+    promoTagged: isPromoTagged(node.tags),
     // Shopify collection handles this product belongs to. Lets the front
     // render true collection pages (Mobilier d'extérieur…) instead of
     // tag-filtered catalog views.

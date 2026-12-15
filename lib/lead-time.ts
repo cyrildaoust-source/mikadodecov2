@@ -49,6 +49,7 @@ const IN_STOCK_RANGE: Range = [2, 3];
 const IN_STOCK = IN_STOCK_RANGE[0] + '–' + IN_STOCK_RANGE[1] + ' jours';
 const DASH = '–';
 const BUSINESS_DAYS_PER_WEEK = 5;
+const WEEKS_PER_MONTH = 365.25 / 12 / 7;
 
 const validRange = (r: unknown): Range | null => {
   if (!Array.isArray(r) || r.length !== 2) return null;
@@ -129,7 +130,9 @@ function parse(text: unknown): { onRequest: true } | (Span & { onRequest?: undef
   const m = t.match(/(\d+)\s*(?:[-–à]\s*(\d+))?\s*(semaine|jour|mois)/);
   if (!m) return null;
   let a = Number(m[1]), b = Number(m[2] || m[1]);
-  if (m[3] === 'mois') { a *= 4; b *= 4; }
+  // Un mois = 365,25 / 12 jours (4,35 semaines) : borne basse arrondie vers le bas, borne haute vers le haut. « × 4 »
+  // raccourcissait le délai de la marque (« 2 à 3 mois » → 13 semaines affichées, moins que 3 mois ; verification/panier).
+  if (m[3] === 'mois') { a = Math.floor(a * WEEKS_PER_MONTH); b = Math.ceil(b * WEEKS_PER_MONTH); }
   const unit: LeadUnit = m[3] === 'jour' ? (/ouvr/.test(t) ? 'jours ouvrés' : 'jours') : 'semaines';
   return a <= b ? { range: [a, b], unit } : null;
 }
