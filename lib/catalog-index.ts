@@ -37,9 +37,9 @@ const MEMBERS_QUERY = `query CollectionMembers($handle: String!, $after: String)
 
 async function pool<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
-  let next = 0;
+  const queue = items.entries();   // file commune : chaque tâche prend l'élément suivant
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    for (let i = next++; i < items.length; i = next++) results[i] = await task(items[i] as T);
+    for (const [i, item] of queue) results[i] = await task(item);
   }));
   return results;
 }

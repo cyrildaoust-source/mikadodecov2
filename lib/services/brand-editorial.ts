@@ -3,7 +3,7 @@
 // `titre` (facultatif) et `texte` (paragraphes séparés par une ligne vide). La définition doit être lisible par
 // la Storefront API. Sans métaobjet pour une marque, le site garde le texte de data/brand-texts.json.
 import { shopifyFetch } from '../shopify/client.ts';
-import { cached } from '../cache.ts';
+import { bucket } from '../cache.ts';
 import { errorMessage } from '../guards.ts';
 import type { BrandTextOverride } from '../brand-texts.ts';
 import type { PageInfo } from '../shopify/types.ts';
@@ -20,6 +20,8 @@ const QUERY = `query BrandEditorial($after: String) {
 }`;
 
 const paragraphs = (text: unknown): string[] => String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+
+const editorialCache = bucket<Record<string, BrandTextOverride>>('brand-editorial:v1');
 
 async function readAll(): Promise<Record<string, BrandTextOverride>> {
   const out: Record<string, BrandTextOverride> = {};
@@ -41,7 +43,7 @@ async function readAll(): Promise<Record<string, BrandTextOverride>> {
 
 // Jamais bloquant : en cas d'erreur Shopify, la page garde le texte du fichier.
 async function getBrandEditorial(): Promise<Record<string, BrandTextOverride>> {
-  try { return await cached('brand-editorial:v1', readAll, 10 * 60 * 1000); }
+  try { return await editorialCache.cached('', readAll, 10 * 60 * 1000); }
   catch (error) { console.warn('[brand-editorial]', errorMessage(error)); return {}; }
 }
 

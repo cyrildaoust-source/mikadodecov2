@@ -26,7 +26,7 @@ interface Family {
   cta: string;
   gridTitle: string;
   icons?: boolean;
-  featured?: { title: string };
+  featured?: { title: string; handles?: string[] };
   inspiration: { title: string; items: (FramedPhoto & { href: string; title: string })[] };
   brands: (FramedPhoto & { slug: string; name: string; logo?: string })[];
   categories: RailCategory[];
@@ -128,4 +128,4 @@ function renderFamilyPage(template: string, handle: string, { items = [], pageIn
   });
 }
 
-export { families, seatingIcons, PAGE_SIZE, nextPageUrl, renderFamilyPage, renderSeatingPage, rail as renderCategoryRail, cardSeed };
+export { FAMILIES as families, seatingIcons, PAGE_SIZE, nextPageUrl, renderFamilyPage, renderSeatingPage, rail as renderCategoryRail, cardSeed };

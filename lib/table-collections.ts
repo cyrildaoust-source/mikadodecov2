@@ -1,12 +1,14 @@
 // Collections de tables composées : une page Shopify peut réunir plusieurs collections sources.
+import { isRecord } from './guards.ts';
 const INDOOR_COLLECTIONS = new Set(['tables', 'tables-de-salle-a-manger', 'tables-basses-et-tables-dappoint']);
 const PREFIX = 'tables-v1.';
 
+// En-tête de la collection lue (titre, description, image…).
+export type CollectionInfo = { title?: string; [field: string]: unknown };
 export interface TableProduct {
   tags?: string[];
   collections?: string[];
   productType?: string;
-  [key: string]: unknown;
 }
 
 export interface TableSource {
@@ -14,22 +16,22 @@ export interface TableSource {
   accept: (product: TableProduct) => boolean;
 }
 
-interface Edge {
+interface Edge<P> {
   cursor?: string | null;
-  product: TableProduct;
+  product: P;
 }
 
-export interface TableChunk {
-  collection: Record<string, unknown>;
-  edges: Edge[];
+export interface TableChunk<P extends TableProduct> {
+  collection: CollectionInfo;
+  edges: Edge<P>[];
   pageInfo: { hasNextPage: boolean; endCursor?: string | null };
 }
 
-export type FetchChunk = (handle: string, first: number, after: string | null) => Promise<TableChunk | null | undefined>;
+export type FetchChunk<P extends TableProduct> = (handle: string, first: number, after: string | null) => Promise<TableChunk<P> | null | undefined>;
 
-export interface TablePage {
-  collection: Record<string, unknown>;
-  items: TableProduct[];
+export interface TablePage<P extends TableProduct> {
+  collection: CollectionInfo;
+  items: P[];
   pageInfo: { hasNextPage: boolean; endCursor: string | null };
 }
 
@@ -63,8 +65,8 @@ export function tableSources(handle: string): TableSource[] | null {
 }
 
 function isPosition(value: unknown, handle: string, sourceCount: number): value is Position & { handle: string } {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
+  const v = value;
   return v.handle === handle
     && typeof v.source === 'number' && Number.isInteger(v.source) && v.source >= 0 && v.source < sourceCount
     && (v.after === null || typeof v.after === 'string');
@@ -72,10 +74,10 @@ function isPosition(value: unknown, handle: string, sourceCount: number): value 
 
 // Parcourt seulement ce qui est nécessaire pour remplir une page + un produit
 // de contrôle. Le curseur reprend après le dernier élément réellement consommé.
-export async function tablePage(
+export async function tablePage<P extends TableProduct>(
   { handle, first, after }: { handle: string; first: number; after?: string | null },
-  fetchChunk: FetchChunk,
-): Promise<TablePage | null> {
+  fetchChunk: FetchChunk<P>,
+): Promise<TablePage<P> | null> {
   const sources = tableSources(handle);
   if (!sources) throw new Error('Unknown table scope');
   let position: Position = { source: 0, after: after || null };
@@ -85,8 +87,8 @@ export async function tablePage(
     position = decoded;
   }
   const encode = () => PREFIX + Buffer.from(JSON.stringify({ handle, source: position.source, after: position.after })).toString('base64url');
-  const items: TableProduct[] = [];
-  let collection: Record<string, unknown> | null = null;
+  const items: P[] = [];
+  let collection: CollectionInfo | null = null;
   const visited = new Set<string>();
   for (let source = sources[position.source]; source; source = sources[position.source]) {
     const key = position.source + ':' + (position.after || '');

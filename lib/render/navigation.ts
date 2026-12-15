@@ -1,7 +1,7 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // État de navigation (règles, fil d'Ariane, cartes SSR) chargé depuis les modules partagés de v3/.
 // Extrait de server.js (phase 1 du plan d'architecture, octobre 2026) — code déplacé, pas réécrit.
 import fs from 'node:fs';
+import type { Request } from 'express';
 import path from 'node:path';
 import { ORIGIN } from '../config.ts';
 import { getDesigners } from '../designers.ts';
@@ -12,26 +12,48 @@ import megaMenuBrands from '../../v3/mega-menu-brands.json' with { type: 'json' 
 // Une seule règle de hiérarchie et un seul BreadcrumbList, visibles avant le JS.
 // État de navigation partagé (rempli par navigationReady) : les autres modules lisent
 // nav.navigation / nav.navigationRules / nav.productCardHTML / nav.priceLabelS.
-const nav = { navigation: null, navigationRules: null, productCardHTML: null, priceLabelS: null };
+type NavigationModule = typeof import('../../v3/navigation.mjs');
+type Loaded = {
+  navigation: NavigationModule;
+  navigationRules: ReturnType<NavigationModule['createNavigation']>;
+  productCardHTML: (typeof import('../../v3/product-card.mjs'))['productCardHTML'];
+  priceLabelS: (typeof import('../../v3/format.mjs'))['priceLabel'];
+};
+let loaded: Loaded | null = null;
+function ready(): Loaded {
+  if (!loaded) throw new Error('navigation lue avant navigationReady');
+  return loaded;
+}
+const nav = {
+  get navigation() { return ready().navigation; },
+  get navigationRules() { return ready().navigationRules; },
+  get productCardHTML() { return ready().productCardHTML; },
+  get priceLabelS() { return ready().priceLabelS; },
+};
 const navigationReady = Promise.all([import('../../v3/navigation.mjs'), import('../../v3/product-card.mjs'), import('../../v3/format.mjs')]).then(([m, cards, format]) => {
-  nav.navigation = m;
-  nav.productCardHTML = cards.productCardHTML;
-  nav.priceLabelS = format.priceLabel;
-  nav.navigationRules = m.createNavigation(
-    JSON.parse(fs.readFileSync(path.join(V3_DIR, 'navigation-data.json'), 'utf8')),
-    JSON.parse(fs.readFileSync(path.join(V3_DIR, 'mega-menu-brands.json'), 'utf8')).brands,
-    getDesigners()
-  );
+  loaded = {
+    navigation: m,
+    productCardHTML: cards.productCardHTML,
+    priceLabelS: format.priceLabel,
+    navigationRules: m.createNavigation(
+      JSON.parse(fs.readFileSync(path.join(V3_DIR, 'navigation-data.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(V3_DIR, 'mega-menu-brands.json'), 'utf8')).brands,
+      getDesigners()
+    ),
+  };
 });
-function injectNavigation(html, trail, currentURL, source = '') {
-  html = html.replace(/(<div[^>]* data-breadcrumb>)<\/div>/, (_, open) => open + nav.navigation.breadcrumbHTML(trail) + '</div>');
+type Crumb = { label: string; href?: string };
+type ListingHints = { title?: string; brandName?: string };
+type PageInfo = { hasNextPage?: boolean; endCursor?: string | null };
+function injectNavigation(html: string, trail: Crumb[], currentURL: string, source = ''): string {
+  html = html.replace(/(<div[^>]* data-breadcrumb>)<\/div>/, (_: string, open: string) => open + nav.navigation.breadcrumbHTML(trail) + '</div>');
   html = html.replace('<div data-selection-return></div>', () => '<div data-selection-return>' + nav.navigation.returnLinkHTML(source) + '</div>');
   const ld = JSON.stringify(nav.navigation.breadcrumbData(trail, currentURL)).replace(/</g, '\\u003c');
   return html.replace('</head>', () => '<script type="application/ld+json" id="navigation-breadcrumb">' + ld + '</script>\n</head>');
 }
 // Pages de contenu : fil rendu par le serveur, avec son JSON-LD (audit du 24 septembre).
 const HOME = { label: 'Accueil', href: '/' };
-const CONTENT_TRAILS = {
+const CONTENT_TRAILS: Record<string, Crumb[]> = {
   'studio.html': [HOME, { label: 'Mikado Studio' }],
   'materiaux.html': [HOME, { label: 'Matières' }],
   'rendez-vous.html': [HOME, { label: 'Rendez-vous' }],
@@ -42,25 +64,26 @@ const CONTENT_TRAILS = {
   'politique-cookies.html': [HOME, { label: 'Politique cookies' }],
   'politique-et-vie-privee.html': [HOME, { label: 'Politique de confidentialité' }],
 };
-const contentPageTrail = (rel) => CONTENT_TRAILS[rel] || null;
-function listingNavigation(html, req, hints = {}) {
+const contentPageTrail = (rel: string): Crumb[] | null => CONTENT_TRAILS[rel] || null;
+function listingNavigation(html: string, req: Request, hints: ListingHints = {}): string {
   const url = new URL(req.originalUrl, ORIGIN);
   return injectNavigation(html, nav.navigation.listingTrail(url, nav.navigationRules, hints), url.pathname + url.search);
 }
 // Les grilles paginées/triées sont calculées sur le jeu complet dans le navigateur.
 // Ne pas présenter la première tranche SSR comme la page N ou comme un tri global.
-function canRenderInitialGrid(req) {
+function canRenderInitialGrid(req: Request): boolean {
   return !(Number(req.query.page) > 1 || (req.query.sort && req.query.sort !== 'pop'));
 }
 // Les curseurs parcourent les lots rendus sur le serveur, y compris sans JS.
-function listingPagination(html, req, pageInfo = {}) {
+function listingPagination(html: string, req: Request, pageInfo: PageInfo = {}): string {
   if (!canRenderInitialGrid(req)) return html;
   const params = new URLSearchParams();
   for (const key of ['designer', 'brand', 'tag', 'cats', 'q', 'cursor']) {
-    if (typeof req.query[key] === 'string' && req.query[key]) params.set(key, req.query[key]);
+    const value = req.query[key];
+    if (typeof value === 'string' && value) params.set(key, value);
   }
   const href = () => req.path + (params.size ? '?' + params : '');
-  const links = [];
+  const links: string[] = [];
   if (params.has('cursor')) {
     const canonical = ogEscape(ORIGIN + href());
     html = html.replace(/<link rel="canonical"[^>]*>/i, () => `<link rel="canonical" href="${canonical}" />`)
@@ -79,21 +102,21 @@ function listingPagination(html, req, pageInfo = {}) {
 // Carte complète dès le serveur, bouton de sélection compris : le navigateur la garde
 // telle quelle (plus de reconstruction des grilles) et ajuste seulement le libellé des
 // articles déjà dans le panier (syncCardLabels, product-grid.mjs).
-function plpCardSsr(p, source = '') {
+function plpCardSsr(p: Parameters<Loaded['productCardHTML']>[0], source = ''): string {
   return nav.productCardHTML(p, {source});
 }
 // Toutes les pages de marque ont le même bandeau, avec ou sans photo qualifiée.
 // Page de marque : bandeau pleine hauteur, et sous le titre les outils déclarés dans le registre
 // (v3/mega-menu-brands.json, champ `tools` d'une marque — le nuancier Fermob depuis le 20 octobre 2026).
 const BRAND_REGISTRY = megaMenuBrands.brands;
-const brandTools = (handle) => (BRAND_REGISTRY.find((b) => b.href === '/collections/' + handle)?.tools || [])
+const brandTools = (handle: string): string => (BRAND_REGISTRY.find((b) => b.href === '/collections/' + handle)?.tools || [])
   .map((t) => `<a class="btn btn--light" href="${ogEscape(t.href)}">${ogEscape(t.label)}</a>`).join('');
-const brandBanner = (html, handle) => {
+const brandBanner = (html: string, handle: string): string => {
   if (nav.navigationRules.collections[handle]?.kind !== 'brand') return html;
   // injectCollectionHero pose déjà la classe quand la marque a sa bannière ; sinon on la pose ici.
   if (!html.includes('subhero--brand')) html = html.replace('<section class="subhero"', '<section class="subhero subhero--brand"');
   const tools = brandTools(handle);
-  return tools && !html.includes('subhero__tools') ? html.replace(/(<p data-plp-sub>[^<]*<\/p>)/, (_m, sub) => sub + `<p class="subhero__tools">${tools}</p>`) : html;
+  return tools && !html.includes('subhero__tools') ? html.replace(/(<p data-plp-sub>[^<]*<\/p>)/, (_m: string, sub: string) => sub + `<p class="subhero__tools">${tools}</p>`) : html;
 };
 
 export { brandBanner, canRenderInitialGrid, contentPageTrail, injectNavigation, listingNavigation, listingPagination, nav, navigationReady, plpCardSsr };

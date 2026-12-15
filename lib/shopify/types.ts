@@ -76,3 +76,62 @@ export interface RefVariant {
   availableForSale?: boolean;
   price?: Money | null;
 }
+export interface Connection<T> extends Edges<T> {
+  pageInfo: PageInfo;
+}
+// Collection de COLLECTIONS_QUERY (gammes, marques).
+export interface CollectionNode {
+  id: string;
+  handle?: string | null;
+  title: string;
+  description?: string | null;
+  updatedAt?: string | null;
+  products?: { edges: unknown[] } | null;
+  image?: { url?: string | null } | null;
+  metafields?: (Metafield | null)[] | null;
+}
+// Produit de PREDICTIVE_QUERY : sans variantes ni métachamps.
+export interface PredictiveProductNode {
+  id?: string | null;
+  handle?: string | null;
+  title?: string | null;
+  vendor?: string | null;
+  productType?: string | null;
+  featuredImage?: { url?: string | null } | null;
+  priceRange?: { minVariantPrice?: Money | null } | null;
+}
+export interface PredictiveSearch {
+  products?: PredictiveProductNode[] | null;
+  collections?: { id?: string; handle: string; title?: string | null }[] | null;
+}
+export interface MenuItemNode {
+  title?: string | null;
+  url?: string | null;
+  items?: MenuItemNode[] | null;
+}
+type References = { references?: { nodes?: (ProductRefNode | null)[] | null } | null } | null;
+// Fiche de PRODUCT_QUERY : la fiche complète et ses recommandations Search & Discovery.
+export type FullProductNode = ProductNode & { complementary?: References; related?: References };
+type RefNodes = { nodes?: (ProductRefNode | null)[] | null } | null;
+export interface RecommendationsResponse {
+  complementary?: (ProductRefNode | null)[] | null;
+  related?: (ProductRefNode | null)[] | null;
+  rangeCollections?: ({ id?: string; products?: RefNodes } | null)[] | null;
+  search?: RefNodes;
+  sameType?: RefNodes;
+  sameUniverse?: RefNodes;
+  sceneSeating?: RefNodes;
+  sceneDishware?: RefNodes;
+  sceneDrinkware?: RefNodes;
+  sceneTextiles?: RefNodes;
+  sceneLighting?: RefNodes;
+}
+type DiscountAllocation = { title?: string | null; code?: string | null };
+export interface CartPreviewResponse {
+  cartCreate?: {
+    cart?: {
+      discountAllocations?: DiscountAllocation[] | null;
+      lines?: { edges: { node: { discountAllocations?: DiscountAllocation[] | null } }[] } | null;
+    } | null;
+  } | null;
+}

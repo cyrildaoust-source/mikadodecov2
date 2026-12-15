@@ -1,4 +1,3 @@
-// @ts-nocheck — typage en cours (migration TypeScript, ADR 0020) : à retirer avec le typage de ce module.
 // Règles communes des ventes associées. Shopify fournit les candidats ; ce module
 // ne contient aucun handle de produit et ne fabrique jamais une compatibilité.
 // Une relation fonctionnelle automatique n'est admise que si les deux pièces ont
@@ -7,7 +6,28 @@
 
 const MAX_RECOMMENDATIONS = 4;
 
-function normalize(value) {
+// Ce que les règles lisent d'une pièce : fiche complète, carte Shopify ou carte de l'index.
+type CollectionRef = { id?: string | null; handle?: string | null; title?: string | null };
+export interface RecoItem {
+  id?: string | null;
+  name?: string | null;
+  title?: string | null;
+  brand?: string | null;
+  vendor?: string | null;
+  productType?: string | null;
+  designer?: string | null;
+  tags?: readonly string[] | null;
+  collectionRefs?: readonly (CollectionRef | null | undefined)[] | null;
+  recommendationCollectionIds?: readonly (string | null | undefined)[] | null;
+}
+type Item = RecoItem | null | undefined;
+// Pièce proposable : une carte avec son identifiant, sa photo, sa variante et sa disponibilité.
+export type Candidate = RecoItem & { id: string; image?: string | null; available?: boolean; variantId?: string | null; price?: number | null };
+type Recommended<C> = C & { recommendationSource: string };
+type SceneBucket = 'seating' | 'dishware' | 'drinkware' | 'textiles' | 'lighting';
+const isString = (value: string | null | undefined): value is string => Boolean(value);
+
+function normalize(value: unknown): string {
   return String(value || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/ø/g, 'o').replace(/æ/g, 'ae')
@@ -91,31 +111,33 @@ const UNIVERSE_TYPES = {
   'desk-space': ['Bureau', 'Tapis de souris', 'Sous-main', 'Aimant', 'Presse-papier'],
   'bar-accessory': ['Ouvre-bouteille', 'Décapsuleur', 'Tire-bouchon', 'Bouchon à vin', 'Shaker', 'Seau à glace', 'Doseur', 'Pilon', 'Cuillère à mélange'],
   'furniture-care': ['Chaise', 'Chaise avec accoudoirs', 'Fauteuil', 'Banc', 'Tabouret', 'Table', 'Table basse'],
-};
+} satisfies Record<string, string[]>;
+// Rôle d'une pièce : un univers de la liste ci-dessus, ou aucun.
+type Role = keyof typeof UNIVERSE_TYPES | 'other';
 
-function words(value) { return normalize(value).split(' ').filter(Boolean); }
-function phraseIn(text, phrase) { return (` ${normalize(text)} `).includes(` ${normalize(phrase)} `); }
+function words(value: unknown): string[] { return normalize(value).split(' ').filter(Boolean); }
+function phraseIn(text: unknown, phrase: unknown): boolean { return (` ${normalize(text)} `).includes(` ${normalize(phrase)} `); }
 
 // Une cote (« H44 », « 30cm ») n'est pas un nom de modèle (18 novembre 2026 : une lampe H44
 // « de la même collection » qu'une table d'appoint H44). « VP1 », « CH24 » ou « 60 » le restent.
 const DIMENSION_WORD = /^([hlpwd]\d+|\d+(cm|mm|cl|l))$/;
-function isDistinctive(term) {
+function isDistinctive(term: unknown): boolean {
   const ws = words(term);
   if (!ws.length || ws.every(w => GENERIC_WORDS.has(w))) return false;
   return ws.some(w => !GENERIC_WORDS.has(w) && !DIMENSION_WORD.test(w) && /[a-z]/.test(w) && (w.length >= 4 || /\d/.test(w)));
 }
-const singular = word => word.replace(/(s|x)$/, '');
+const singular = (word: string): string => word.replace(/(s|x)$/, '');
 // Le nom du rayon (« Porte-rouleaux », « Abat-jours ») répète le type du produit : ce n'est pas une gamme.
-function isTypeLabel(label, product) {
+function isTypeLabel(label: unknown, product: Item): boolean {
   const typeWords = new Set(words(product?.productType).map(singular));
   return words(label).every(w => w.length <= 2 || typeWords.has(singular(w)) || BROAD_COLLECTION_WORDS.has(w) || GENERIC_WORDS.has(w));
 }
 
-function collectionRefs(product) {
-  return Array.isArray(product?.collectionRefs) ? product.collectionRefs.filter(Boolean) : [];
+function collectionRefs(product: Item): CollectionRef[] {
+  return Array.isArray(product?.collectionRefs) ? product.collectionRefs.filter((c): c is CollectionRef => Boolean(c)) : [];
 }
 
-function selectRangeCollections(product) {
+function selectRangeCollections(product: Item): CollectionRef[] {
   const title = normalize(product?.name || product?.title);
   const vendor = normalize(product?.brand || product?.vendor);
   const tags = new Set((product?.tags || []).map(normalize));
@@ -136,13 +158,13 @@ function selectRangeCollections(product) {
   }).slice(0, 2);
 }
 
-function identityTerms(product) {
+function identityTerms(product: Item): string[] {
   const title = normalize(product?.name || product?.title);
   const vendor = normalize(product?.brand || product?.vendor);
   const typeWords = new Set(words(product?.productType));
   const designerWords = new Set(words(product?.designer));
-  const found = [];
-  const add = value => {
+  const found: string[] = [];
+  const add = (value: unknown): void => {
     const term = normalize(value);
     if (!term || term === vendor || !isDistinctive(term) || found.includes(term)) return;
     if (designerWords.size && words(term).every(w => designerWords.has(w))) return;   // « eames » = le créateur, pas la gamme
@@ -173,29 +195,30 @@ function identityTerms(product) {
   return found.slice(0, 3);
 }
 
-function recommendationSearchTerm(product) {
+function recommendationSearchTerm(product: Item): string {
   return identityTerms(product).slice(0, 2).join(' ');
 }
 
-function quoteSearch(value) {
+function quoteSearch(value: unknown): string {
   return `"${String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-function productTypeSearch(types) {
-  const unique = [...new Set((types || []).filter(type => type && !GENERIC_PRODUCT_TYPES.has(normalize(type))))];
+function productTypeSearch(types: readonly (string | null | undefined)[] | null | undefined): string {
+  const unique = [...new Set((types || []).filter((type): type is string => Boolean(type) && !GENERIC_PRODUCT_TYPES.has(normalize(type))))];
   if (!unique.length) return NO_SCENE_QUERY;
   const clause = unique.map(type => `product_type:${quoteSearch(type)}`).join(' OR ');
   return `available_for_sale:true AND (${clause})`;
 }
 
 // Le rôle d'une carte de l'index ne change pas : mémorisé (les alternatives parcourent tout le catalogue).
-const roleMemo = new WeakMap();
-function role(product) {
+const roleMemo = new WeakMap<RecoItem, Role>();
+function role(product: Item): Role {
   if (!product || typeof product !== 'object') return computeRole(product);
-  if (!roleMemo.has(product)) roleMemo.set(product, computeRole(product));
-  return roleMemo.get(product);
+  let known = roleMemo.get(product);
+  if (!known) roleMemo.set(product, known = computeRole(product));
+  return known;
 }
-function computeRole(product) {
+function computeRole(product: Item): Role {
   const type = normalize(product?.productType);
   const title = normalize(product?.name || product?.title);
   const tags = normalize((product?.tags || []).join(' '));
@@ -261,27 +284,28 @@ function computeRole(product) {
 // Mobilier enfant : une table enfant appelle des assises enfant, et une chaise adulte
 // ne propose pas une chaise junior (18 novembre 2026 : chaise de bureau sous la table Aalto H60).
 const KIDS_FURNITURE_TYPES = ['Table enfant', 'Chaise enfant', 'Tabouret enfant', 'Fauteuil enfant', 'Banc enfant', 'Pouf enfant'];
-const FURNITURE_ROLES = new Set(['dining-seat', 'seat', 'bar-seat', 'lounge-seat', 'office-seat', 'dining-table', 'bar-table', 'low-table']);
-function isKids(product) {
+const FURNITURE_ROLES = new Set<Role>(['dining-seat', 'seat', 'bar-seat', 'lounge-seat', 'office-seat', 'dining-table', 'bar-table', 'low-table']);
+function isKids(product: Item): boolean {
   if ((product?.tags || []).some(tag => /^(enfant|enfants|mobilier enfant|mobilier design enfant|chambre enfant)$/.test(normalize(tag)))) return true;
   return /\b(enfant|enfants|kid|kids|junior|bebe)\b/.test(normalize(`${product?.productType || ''} ${product?.name || product?.title || ''}`));
 }
-function kidsMismatch(product, candidate) {
+function kidsMismatch(product: Item, candidate: Item): boolean {
   return FURNITURE_ROLES.has(role(product)) && FURNITURE_ROLES.has(role(candidate)) && isKids(product) !== isKids(candidate);
 }
 
-function universeSearchQueries(product) {
+function universeSearchQueries(product: Item): { sameType: string; sameUniverse: string } {
   const productType = String(product?.productType || '').trim();
-  const universeTypes = UNIVERSE_TYPES[role(product)] || [];
+  const productRole = role(product);
+  const universeTypes: string[] = productRole === 'other' ? [] : UNIVERSE_TYPES[productRole];
   const kids = FURNITURE_ROLES.has(role(product)) && isKids(product);
-  const scoped = query => (kids && query !== NO_SCENE_QUERY ? `${query} AND tag:enfant` : query);
+  const scoped = (query: string): string => (kids && query !== NO_SCENE_QUERY ? `${query} AND tag:enfant` : query);
   return {
     sameType: scoped(productTypeSearch(productType ? [productType] : [])),
     sameUniverse: scoped(productTypeSearch(kids ? [...universeTypes, ...KIDS_FURNITURE_TYPES] : universeTypes)),
   };
 }
 
-function universeKey(product) {
+function universeKey(product: Item): string {
   const productRole = role(product);
   if (['dining-seat', 'seat'].includes(productRole)) return 'dining-seat';
   if (['lamp', 'lamp-base', 'shade', 'bulb'].includes(productRole)) return 'lighting';
@@ -292,7 +316,7 @@ function universeKey(product) {
   return productRole === 'other' ? '' : productRole;
 }
 
-function sameUniverse(product, candidate) {
+function sameUniverse(product: Item, candidate: Item): boolean {
   const productType = normalize(product?.productType);
   const candidateType = normalize(candidate?.productType);
   // Même type, mais aussi même rôle : une « Serviette » d'invité n'est pas une serviette de table.
@@ -306,7 +330,7 @@ function sameUniverse(product, candidate) {
   return Boolean(productUniverse && productUniverse === universeKey(candidate));
 }
 
-function universeRank(product, candidate) {
+function universeRank(product: Item, candidate: Item): number {
   const sameType = normalize(product?.productType) === normalize(candidate?.productType) ? 0 : 1;
   // La gamme exacte est déjà traitée avant ce filet. À pertinence égale, une
   // autre marque ouvre davantage la sélection au lieu de répéter le fabricant
@@ -316,7 +340,7 @@ function universeRank(product, candidate) {
   return sameType * 100 + sameBrand * 10 + sameSetting;
 }
 
-const FUNCTIONAL_PAIRS = new Map([
+const FUNCTIONAL_PAIRS = new Map<Role, Set<Role>>([
   // Une pièce qui complète réellement l'usage : les assises autour d'une table,
   // la table près des assises, puis les accessoires dédiés. La gamme commune
   // reste obligatoire dans functionalCompanion, y compris pour l'outdoor.
@@ -344,38 +368,38 @@ const FUNCTIONAL_PAIRS = new Map([
 // Nom de modèle : le premier mot qui n'est ni le type ni un mot courant (« Aalto », « Conical », « Nomad »).
 // Les noms de famille (« coupe », « bol », « plateau »…) ne sont jamais un modèle : une « Coupe Tydra » de type Bol.
 const FAMILY_WORDS = new Set([...Object.values(UNIVERSE_TYPES).flat().flatMap(words), ...BROAD_COLLECTION_WORDS]);
-function modelWord(item) {
+function modelWord(item: Item): string {
   const typeWords = new Set(words(item?.productType));
   return words(item?.name || item?.title).find(w => !typeWords.has(w) && !GENERIC_WORDS.has(w) && !FAMILY_WORDS.has(w)
     && !DIMENSION_WORD.test(w) && w.length > 2) || '';
 }
-function modelKey(item) {
+function modelKey(item: Item): string {
   return `${normalize(item?.brand || item?.vendor)} ${modelWord(item) || item?.id || ''}`;
 }
 // Même marque, même type, même modèle : une autre taille ou finition de la même gamme, même quand la gamme
 // porte le nom du créateur (table enfant Aalto, 18 novembre 2026).
-function sameModel(product, candidate) {
+function sameModel(product: Item, candidate: Item): boolean {
   const word = modelWord(product);
   return Boolean(word) && normalize(product?.brand || product?.vendor) === normalize(candidate?.brand || candidate?.vendor)
     && normalize(product?.productType) === normalize(candidate?.productType) && modelWord(candidate) === word;
 }
 
-function sameRange(product, candidate, rangeIds) {
+function sameRange(product: Item, candidate: Item, rangeIds: ReadonlySet<string>): boolean {
   // Une gamme appartient à une marque : une collection partagée par plusieurs marques est un rayon,
   // pas une gamme (18 novembre 2026 : une bouteille Ichendorf « de la même collection » qu'une assiette HAY).
   if (normalize(product?.brand || product?.vendor) !== normalize(candidate?.brand || candidate?.vendor)) return false;
-  const ids = new Set((candidate?.recommendationCollectionIds || []).filter(Boolean));
+  const ids = new Set((candidate?.recommendationCollectionIds || []).filter(isString));
   if ([...rangeIds].some(id => ids.has(id))) return true;
   if (sameModel(product, candidate)) return true;
   const candidateText = `${candidate?.name || candidate?.title || ''} ${(candidate?.tags || []).join(' ')}`;
   return identityTerms(product).some(term => phraseIn(candidateText, term));
 }
 
-function functionalCompanion(product, candidate, rangeIds) {
+function functionalCompanion(product: Item, candidate: Item, rangeIds: ReadonlySet<string>): boolean {
   return sameRange(product, candidate, rangeIds) && Boolean(FUNCTIONAL_PAIRS.get(role(product))?.has(role(candidate)));
 }
 
-function functionalRank(product, candidate) {
+function functionalRank(product: Item, candidate: Item): number {
   if (role(product) !== 'dining-table') return 0;
   const value = normalize(`${candidate?.productType || ''} ${candidate?.name || candidate?.title || ''}`);
   if (/\bchaise\b/.test(value)) return 0;
@@ -384,11 +408,11 @@ function functionalRank(product, candidate) {
   return 3;
 }
 
-function isOutdoor(product) {
+function isOutdoor(product: Item): boolean {
   return (product?.tags || []).some(tag => /\b(exterieur|outdoor|jardin)\b/.test(normalize(tag)));
 }
 
-function sceneBucket(candidate) {
+function sceneBucket(candidate: Item): SceneBucket | null {
   const candidateRole = role(candidate);
   if (candidateRole === 'dining-seat') return 'seating';
   if (candidateRole === 'dishware' || candidateRole === 'cutlery') return 'dishware';
@@ -400,7 +424,7 @@ function sceneBucket(candidate) {
 
 const NO_SCENE_QUERY = 'title:"__mikado_aucune_scene__"';
 
-function sceneSearchQueries(product) {
+function sceneSearchQueries(product: Item): Record<'includeTableScene' | 'includeOutdoorLighting', boolean> & Record<'sceneSeating' | 'sceneDishware' | 'sceneDrinkware' | 'sceneTextiles' | 'sceneLighting', string> {
   if (role(product) !== 'dining-table' && role(product) !== 'office-seat') return {
     includeTableScene: false,
     includeOutdoorLighting: false,
@@ -445,7 +469,7 @@ function sceneSearchQueries(product) {
   };
 }
 
-function seatingKind(candidate) {
+function seatingKind(candidate: Item): string {
   const value = normalize(`${candidate?.productType || ''} ${candidate?.name || candidate?.title || ''}`);
   if (/\b(accoudoirs?|fauteuil)\b/.test(value)) return 'armchair';
   if (/\bbanc\b/.test(value)) return 'bench';
@@ -453,14 +477,14 @@ function seatingKind(candidate) {
   return 'chair';
 }
 
-function contextualRank(product, candidate, rangeIds) {
+function contextualRank(product: Item, candidate: Item, rangeIds: ReadonlySet<string>): number {
   const sameModel = sameRange(product, candidate, rangeIds) ? 0 : 1;
   const sameBrand = normalize(product?.brand || product?.vendor) === normalize(candidate?.brand || candidate?.vendor) ? 1 : 0;
   const sameSetting = isOutdoor(product) === isOutdoor(candidate) ? 0 : 1;
   return sameModel * 100 + sameBrand * 10 + sameSetting;
 }
 
-function scenePreference(bucket, candidate) {
+function scenePreference(bucket: SceneBucket, candidate: Item): number {
   const value = normalize(`${candidate?.productType || ''} ${candidate?.name || candidate?.title || ''}`);
   if (bucket === 'dishware') {
     if (/\bassiette\b/.test(value)) return 0;
@@ -474,33 +498,34 @@ function scenePreference(bucket, candidate) {
   return 0;
 }
 
-function diverseSeating(entries) {
-  const firstByKind = new Map();
+function diverseSeating<E extends { candidate: Item }>(entries: E[]): E[] {
+  const firstByKind = new Map<string, E>();
   for (const entry of entries) if (!firstByKind.has(seatingKind(entry.candidate))) firstByKind.set(seatingKind(entry.candidate), entry);
-  const preferred = ['chair', 'armchair', 'bench', 'stool'].flatMap(kind => firstByKind.has(kind) ? [firstByKind.get(kind)] : []);
+  const preferred = ['chair', 'armchair', 'bench', 'stool'].flatMap(kind => firstByKind.get(kind) ?? []);
   return [...preferred, ...entries.filter(entry => !preferred.includes(entry))];
 }
 
-function brandKey(candidate) {
+function brandKey(candidate: Item): string {
   return normalize(candidate?.brand || candidate?.vendor);
 }
 
 // Tour de table stable : une première proposition par marque avant d'en
 // reprendre une seconde. La marque de la fiche courante passe après les autres
 // puisque les produits de sa gamme ont déjà été proposés en priorité.
-function diverseBrands(candidates, product) {
-  const queues = new Map();
+function diverseBrands<C extends Candidate>(candidates: readonly C[] | null | undefined, product: Item): C[] {
+  const queues = new Map<string, C[]>();
   for (const candidate of candidates || []) {
     const key = brandKey(candidate) || `__sans-marque-${candidate?.id || queues.size}`;
-    if (!queues.has(key)) queues.set(key, []);
-    queues.get(key).push(candidate);
+    let queue = queues.get(key);
+    if (!queue) queues.set(key, queue = []);
+    queue.push(candidate);
   }
   const currentBrand = brandKey(product);
   const keys = [...queues.keys()].sort((a, b) => Number(a === currentBrand) - Number(b === currentBrand));
-  const result = [];
-  while (keys.some(key => queues.get(key).length)) {
+  const result: C[] = [];
+  while (keys.some(key => queues.get(key)?.length)) {
     for (const key of keys) {
-      const candidate = queues.get(key).shift();
+      const candidate = queues.get(key)?.shift();
       if (candidate) result.push(candidate);
     }
   }
@@ -508,43 +533,51 @@ function diverseBrands(candidates, product) {
 }
 
 // Regroupe les candidats par niveau de pertinence (0 = le plus proche), dans l'ordre.
-function byTier(candidates, tierOf) {
-  const tiers = new Map();
+function byTier<C>(candidates: readonly C[] | null | undefined, tierOf: (candidate: C) => number): C[][] {
+  const tiers = new Map<number, C[]>();
   for (const candidate of candidates || []) {
     const tier = tierOf(candidate);
-    if (!tiers.has(tier)) tiers.set(tier, []);
-    tiers.get(tier).push(candidate);
+    let list = tiers.get(tier);
+    if (!list) tiers.set(tier, list = []);
+    list.push(candidate);
   }
-  return [...tiers.keys()].sort((a, b) => a - b).map(tier => tiers.get(tier));
+  return [...tiers.keys()].sort((a, b) => a - b).map(tier => tiers.get(tier) ?? []);
 }
 
 // Une assise et une table ne vont ensemble que si elles sont toutes deux pliantes, ou
 // toutes deux fixes (demande du 7 octobre : une chaise Palissade avec une table fixe,
 // pas avec une table Bistro pliante). Les tags « pliante » portent l'information.
-const SEAT_ROLES = new Set(['dining-seat', 'seat', 'bar-seat', 'lounge-seat', 'office-seat']);
-const TABLE_ROLES = new Set(['dining-table', 'bar-table', 'low-table']);
-function isFolding(product) {
+const SEAT_ROLES = new Set<Role>(['dining-seat', 'seat', 'bar-seat', 'lounge-seat', 'office-seat']);
+const TABLE_ROLES = new Set<Role>(['dining-table', 'bar-table', 'low-table']);
+function isFolding(product: Item): boolean {
   return /\b(pliant|pliante|pliants|pliantes|pliable|chaise pliante|table pliante)\b/.test(normalize(`${(product?.tags || []).join(' ')} ${product?.name || product?.title || ''}`));
 }
-function foldingMismatch(product, candidate) {
+function foldingMismatch(product: Item, candidate: Item): boolean {
   const a = role(product), b = role(candidate);
   const pair = (SEAT_ROLES.has(a) && TABLE_ROLES.has(b)) || (TABLE_ROLES.has(a) && SEAT_ROLES.has(b));
   return pair && isFolding(product) !== isFolding(candidate);
 }
 
-function valid(candidate, selfId) {
+function valid<C extends Candidate>(candidate: C | null | undefined, selfId: string | null | undefined): candidate is C {
   return Boolean(candidate && candidate.id && candidate.id !== selfId && candidate.image && candidate.available === true && candidate.variantId);
 }
 
-function selectProductRecommendations({
+export type RecommendationInput<C> = {
+  product?: Item;
+  curatedComplementary?: readonly C[]; curatedRelated?: readonly C[];
+  range?: readonly C[]; searched?: readonly C[]; universe?: readonly C[]; scene?: Partial<Record<SceneBucket, readonly C[]>>;
+  automaticComplementary?: readonly C[]; automaticRelated?: readonly C[];
+};
+type Entry<C> = { candidate: C; source: string; index: number };
+function selectProductRecommendations<C extends Candidate>({
   product,
   curatedComplementary = [], curatedRelated = [],
   range = [], searched = [], universe = [], scene = {}, automaticComplementary = [], automaticRelated = [],
-} = {}) {
-  const seen = new Set([product?.id].filter(Boolean));
-  const rangeIds = new Set(selectRangeCollections(product).map(c => c.id).filter(Boolean));
-  const complementary = [], related = [];
-  const add = (target, candidates, source, accept = () => true, { maxItems = MAX_RECOMMENDATIONS, maxPerBrand = Infinity } = {}) => {
+}: RecommendationInput<C> = {}) {
+  const seen = new Set<string>(product?.id ? [product.id] : []);
+  const rangeIds = new Set(selectRangeCollections(product).map(c => c.id).filter(isString));
+  const complementary: Recommended<C>[] = [], related: Recommended<C>[] = [];
+  const add = (target: Recommended<C>[], candidates: readonly C[] | null | undefined, source: string, accept: (candidate: C) => boolean = () => true, { maxItems = MAX_RECOMMENDATIONS, maxPerBrand = Infinity }: { maxItems?: number; maxPerBrand?: number } = {}): void => {
     let added = 0;
     for (const candidate of candidates || []) {
       if (target.length >= MAX_RECOMMENDATIONS || added >= maxItems) break;
@@ -561,7 +594,7 @@ function selectProductRecommendations({
   // La pertinence passe avant la diversité : dans chaque niveau, d'abord une marque
   // après l'autre (deux cartes au plus par marque), puis le même niveau sans limite ;
   // le niveau suivant n'est utilisé que si le précédent est épuisé.
-  const addDiverse = (target, candidates, source, tierOf, accept = () => true) => {
+  const addDiverse = (target: Recommended<C>[], candidates: readonly C[], source: string, tierOf: (candidate: C) => number, accept: (candidate: C) => boolean = () => true): void => {
     for (const tier of byTier(candidates, tierOf)) {
       add(target, diverseBrands(tier, product), source, accept, { maxPerBrand: 2 });
       add(target, tier, source, accept);
@@ -572,7 +605,7 @@ function selectProductRecommendations({
   add(complementary, curatedComplementary, 'curated');
   // « Vous aimerez aussi » ouvre la sélection (demande du 7 octobre) : deux pièces de la
   // gamme au plus, même choisies à la main ; « Complétez avec » montre déjà la gamme.
-  const inRange = candidate => sameRange(product, candidate, rangeIds);
+  const inRange = (candidate: Item): boolean => sameRange(product, candidate, rangeIds);
   const rangeInRelated = () => related.filter(inRange).length;
   add(related, curatedRelated, 'curated', candidate => !inRange(candidate) || rangeInRelated() < 2);
   // 2 et 3. Même gamme, puis relation fonctionnelle sûre au sein de cette gamme.
@@ -582,15 +615,15 @@ function selectProductRecommendations({
     .map(item => item.candidate);
   if (role(product) === 'office-seat') {
     // Un poste de travail complet : une pièce par famille, la même marque d'abord (ensemble cohérent).
-    const sameBrand = candidate => (brandKey(candidate) === brandKey(product) ? 0 : 1);
+    const sameBrand = (candidate: Item): number => (brandKey(candidate) === brandKey(product) ? 0 : 1);
     // La recherche Shopify sur le type est large (« Bureau » trouve aussi « Chaise de bureau ») : chaque famille est revérifiée.
-    const fits = {
+    const fits: Record<'seating' | 'dishware' | 'drinkware' | 'textiles', (candidate: Item) => boolean> = {
       seating: candidate => /^bureau( mural)?$/.test(normalize(candidate?.productType)),
       dishware: candidate => role(candidate) === 'lamp',
       drinkware: candidate => /^(sous main|tapis de souris)$/.test(normalize(candidate?.productType)),
       textiles: candidate => !SEAT_ROLES.has(role(candidate)) && !TABLE_ROLES.has(role(candidate)) && role(candidate) !== 'lamp',
     };
-    for (const bucket of ['seating', 'dishware', 'drinkware', 'textiles']) {
+    for (const bucket of ['seating', 'dishware', 'drinkware', 'textiles'] as const) {
       const pool = (scene?.[bucket] || []).filter(candidate => !isKids(candidate) && fits[bucket](candidate))
         .map((candidate, index) => ({ candidate, index }))
         .sort((a, b) => sameBrand(a.candidate) - sameBrand(b.candidate) || a.index - b.index)
@@ -605,15 +638,15 @@ function selectProductRecommendations({
 
     const ranged = functionalCandidates
       .filter(candidate => functionalCompanion(product, candidate, rangeIds) && role(candidate) === 'dining-seat')
-      .map((candidate, index) => ({ candidate, source: 'range-functional', index }));
-    const sceneEntries = bucket => (scene?.[bucket] || [])
+      .map((candidate, index): Entry<C> => ({ candidate, source: 'range-functional', index }));
+    const sceneEntries = (bucket: SceneBucket): Entry<C>[] => (scene?.[bucket] || [])
       .filter(candidate => sceneBucket(candidate) === bucket)
-      .map((candidate, index) => ({ candidate, source: 'scene-composition', index }));
-    const order = (entries, bucket) => entries.sort((a, b) =>
+      .map((candidate, index): Entry<C> => ({ candidate, source: 'scene-composition', index }));
+    const order = (entries: Entry<C>[], bucket: SceneBucket): Entry<C>[] => entries.sort((a, b) =>
       contextualRank(product, a.candidate, rangeIds) - contextualRank(product, b.candidate, rangeIds)
       || scenePreference(bucket, a.candidate) - scenePreference(bucket, b.candidate)
       || a.index - b.index);
-    const addQuota = (bucket, limit, entries) => {
+    const addQuota = (bucket: SceneBucket, limit: number, entries: Entry<C>[]): void => {
       let count = complementary.filter(candidate => sceneBucket(candidate) === bucket).length;
       for (const entry of entries) {
         if (complementary.length >= MAX_RECOMMENDATIONS || count >= limit) break;
@@ -633,7 +666,7 @@ function selectProductRecommendations({
   } else {
     add(complementary, functionalCandidates, 'range-functional', candidate => functionalCompanion(product, candidate, rangeIds), { maxItems: 2, maxPerBrand: 2 });
   }
-  const sameSetting = candidate => (isOutdoor(product) === isOutdoor(candidate) ? 0 : 1);
+  const sameSetting = (candidate: Item): number => (isOutdoor(product) === isOutdoor(candidate) ? 0 : 1);
   // Le repli complémentaire garde sa rubrique avant que le filet d'univers ne
   // puisse consommer le même produit dans « Vous aimerez aussi ».
   addDiverse(complementary, automaticComplementary, 'shopify-complementary', sameSetting);
@@ -643,14 +676,14 @@ function selectProductRecommendations({
   if (role(product) !== 'dining-table') add(complementary, functionalCandidates, 'range-functional', candidate => functionalCompanion(product, candidate, rangeIds));
   // « Vous aimerez aussi » montre d'abord les autres pièces de la gamme ; ses accessoires
   // (housses, coussins…) viennent après, leur place naturelle étant « Complétez avec ».
-  const isAccessory = candidate => /accessory|textile|shade|bulb/.test(role(candidate) || '');
+  const isAccessory = (candidate: Item): boolean => /accessory|textile|shade|bulb/.test(role(candidate) || '');
   const rangeByPiece = [...range, ...searched].map((candidate, index) => ({ candidate, index }))
     .sort((a, b) => Number(isAccessory(a.candidate)) - Number(isAccessory(b.candidate)) || a.index - b.index)
     .map(item => item.candidate);
-  const rangePiece = candidate => sameRange(product, candidate, rangeIds);
+  const rangePiece = (candidate: Item): boolean => sameRange(product, candidate, rangeIds);
   // « De la même collection » (18 novembre 2026) : les autres pièces de la gamme ont leur rubrique ;
   // « Vous aimerez aussi » ne montre plus que des alternatives.
-  const sameRangeList = [];
+  const sameRangeList: Recommended<C>[] = [];
   add(sameRangeList, rangeByPiece, 'same-range', rangePiece);
   add(sameRangeList, automaticRelated, 'shopify-same-range', rangePiece);
   // Même type puis même univers : filet déterministe pour que chaque fiche ait
@@ -658,11 +691,11 @@ function selectProductRecommendations({
   const universeCandidates = (universe || []).map((candidate, index) => ({ candidate, index }))
     .sort((a, b) => universeRank(product, a.candidate) - universeRank(product, b.candidate) || a.index - b.index)
     .map(item => item.candidate);
-  const universeTier = candidate => (normalize(product?.productType) === normalize(candidate?.productType) ? 0 : 100) + sameSetting(candidate);
-  const inUniverse = candidate => sameUniverse(product, candidate);
+  const universeTier = (candidate: Item): number => (normalize(product?.productType) === normalize(candidate?.productType) ? 0 : 100) + sameSetting(candidate);
+  const inUniverse = (candidate: Item): boolean => sameUniverse(product, candidate);
   // Même usage intérieur/extérieur d'abord ; puis la gamme complète ; l'autre usage en dernier.
   // Les déclinaisons de la gamme restent dans leur rubrique : ici, seulement d'autres modèles.
-  const alternative = candidate => inUniverse(candidate) && !rangePiece(candidate);
+  const alternative = (candidate: Item): boolean => inUniverse(candidate) && !rangePiece(candidate);
   addDiverse(related, universeCandidates.filter(candidate => !sameSetting(candidate)), 'same-universe', universeTier, alternative);
   addDiverse(related, universeCandidates.filter(candidate => sameSetting(candidate)), 'same-universe', universeTier, alternative);
   // Repli Shopify RELATED, seulement après les signaux explicites et déterministes, et dans le même univers
@@ -675,14 +708,16 @@ function selectProductRecommendations({
 // Autres créations du créateur de la fiche : des pièces de types différents d'abord (pas quatre variantes
 // de la même chaise), jamais une pièce déjà proposée ailleurs sur la fiche.
 // Créateur = la marque ou son studio (« Studio Fermob », « HAY ») : pas une signature, pas de rubrique.
-function designerIsBrand(product) {
+function designerIsBrand(product: Item): boolean {
   const brandWords = words(product?.brand || product?.vendor);
   const designerWords = words(product?.designer).filter(w => w !== 'studio' && w !== 'design' && w !== 'team');
   return Boolean(brandWords.length) && designerWords.every(w => brandWords.includes(w));
 }
 
 // Carte allégée : la page reçoit ces cartes dans ses données, sans texte de description ni index de recherche.
-function lightCard(card, source) {
+type LightVariant = { id: string; search?: unknown; searchWords?: unknown };
+type IndexCard = Candidate & { description?: unknown; search?: unknown; variants?: readonly LightVariant[] };
+function lightCard<C extends IndexCard>(card: C, source: string) {
   const { description: _text, search: _search, ...rest } = card;
   return { ...rest, variants: (rest.variants || []).map(({ search: _s, searchWords: _w, ...v }) => v), recommendationSource: source };
 }
@@ -691,12 +726,12 @@ const STYLE_TAG = /^(scandinave|contemporain|minimaliste|intemporel|vintage|retr
 // Alternatives lues dans tout le catalogue (index en mémoire) : même univers, autre gamme, même usage,
 // classées par type identique, prix proche et style commun — et non plus les mêmes meilleures ventes
 // sur toutes les fiches (18 novembre 2026 : les quatre mêmes vases sous chaque vase).
-function similarPieces(product, cards, limit = 12) {
+function similarPieces<C extends IndexCard>(product: (RecoItem & { price?: number | null }) | null | undefined, cards: readonly (C | null | undefined)[] | null | undefined, limit = 12) {
   const price = Number(product?.price) || 0;
   const type = normalize(product?.productType);
   const styles = new Set((product?.tags || []).map(normalize).filter(tag => STYLE_TAG.test(tag)));
   const ownKey = modelKey(product || {});
-  const scored = [];
+  const scored: { card: C; score: number }[] = [];
   for (const card of cards || []) {
     if (!card || card.id === product?.id || card.available !== true || !card.image || !card.variantId) continue;
     if (!sameUniverse(product, card) || sameRange(product, card, new Set()) || kidsMismatch(product, card)) continue;
@@ -707,7 +742,7 @@ function similarPieces(product, cards, limit = 12) {
   }
   scored.sort((a, b) => a.score - b.score);
   // Une même gamme ne prend qu'une place : pas trois tailles du même vase.
-  const picked = [], ranges = new Set();
+  const picked: ReturnType<typeof lightCard<C>>[] = [], ranges = new Set<string>();
   for (const { card } of scored) {
     const key = modelKey(card);
     if (ranges.has(key)) continue;
@@ -718,23 +753,23 @@ function similarPieces(product, cards, limit = 12) {
 }
 
 // Autres tailles et finitions du même modèle, lues dans l'index (complète la recherche Shopify).
-function modelPieces(product, cards, limit = 12) {
-  return (cards || []).filter(card => card && card.id !== product?.id && card.available === true && card.image && card.variantId
-    && sameModel(product, card)).slice(0, limit).map(card => lightCard(card, 'same-range'));
+function modelPieces<C extends IndexCard>(product: Item, cards: readonly (C | null | undefined)[] | null | undefined, limit = 12) {
+  return (cards || []).filter((card): card is C => Boolean(card && card.id !== product?.id && card.available === true && card.image && card.variantId
+    && sameModel(product, card))).slice(0, limit).map(card => lightCard(card, 'same-range'));
 }
 
-function designerPieces(product, cards, exclude = new Set()) {
+function designerPieces<C extends IndexCard>(product: Item, cards: readonly (C | null | undefined)[] | null | undefined, exclude: ReadonlySet<string> = new Set()) {
   const name = normalize(product?.designer);
   if (!name || designerIsBrand(product)) return [];
   const self = normalize(product?.name).split(' ').slice(0, 2).join(' ');
-  const pool = (cards || []).filter(card => card && card.id !== product.id && !exclude.has(card.id)
+  const pool = (cards || []).filter((card): card is C => Boolean(card && card.id !== product?.id && !exclude.has(card.id)
     && normalize(card.designer) === name && card.image && card.available !== false
-    && normalize(card.name).split(' ').slice(0, 2).join(' ') !== self && !sameRange(product, card, new Set()));
-  const byType = new Map();
-  for (const card of pool) { const key = normalize(card.productType) || card.id; if (!byType.has(key)) byType.set(key, []); byType.get(key).push(card); }
-  const picked = [];
+    && normalize(card.name).split(' ').slice(0, 2).join(' ') !== self && !sameRange(product, card, new Set())));
+  const byType = new Map<string, C[]>();
+  for (const card of pool) { const key = normalize(card.productType) || card.id; let list = byType.get(key); if (!list) byType.set(key, list = []); list.push(card); }
+  const picked: ReturnType<typeof lightCard<C>>[] = [];
   for (let round = 0; picked.length < MAX_RECOMMENDATIONS && round < 4; round++)
-    for (const list of byType.values()) if (list[round] && picked.length < MAX_RECOMMENDATIONS) picked.push(lightCard(list[round], 'same-designer'));
+    for (const list of byType.values()) { const card = list[round]; if (card && picked.length < MAX_RECOMMENDATIONS) picked.push(lightCard(card, 'same-designer')); }
   return picked;
 }
 
