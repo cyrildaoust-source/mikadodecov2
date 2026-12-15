@@ -6,6 +6,7 @@ import * as assets from '../../lib/assets.ts';
 import * as config from '../../lib/config.ts';
 import { storeJsonLd as storeScript } from '../../lib/store.ts';
 import * as agents from '../../lib/render/agents.ts';
+import { legalView, type LegalView } from '../../lib/render/legal.ts';
 import * as chrome from '../../lib/render/chrome.ts';
 import * as navigation from '../../lib/render/navigation.ts';
 
@@ -47,9 +48,12 @@ export function assetHref(source: `/${string}`): string {
 
 const JSON_LD_SCRIPT = /^\s*<script type="application\/ld\+json">([\s\S]*)<\/script>\s*$/;
 
+// Données structurées de la page : le magasin seul, ou le magasin et le service Mikado Studio.
+export type StoreGraph = 'store' | 'studio';
+
 // Données structurées du magasin (data/store.json), sans la balise <script> qui les entoure.
-export function storeJsonLd(): string {
-  const match = JSON_LD_SCRIPT.exec(storeScript({ studio: false }));
+export function storeJsonLd(graph: StoreGraph): string {
+  const match = JSON_LD_SCRIPT.exec(storeScript({ studio: graph === 'studio' }));
   if (!match?.[1]) throw new Error('store : JSON-LD du magasin introuvable');
   return match[1];
 }
@@ -72,3 +76,9 @@ export function contentTrail(rel: SiteRel): readonly TrailStep[] | null {
 export function htmlToMarkdown(html: string, url: string): string {
   return agents.htmlToMarkdown(html, url);
 }
+
+// Contenu d'une page légale (docs/legal/*.md mis en forme par lib/render/legal.ts).
+export function legalContent(rel: SiteRel): LegalView {
+  return legalView(rel);
+}
+export type { LegalView };

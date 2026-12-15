@@ -1,6 +1,6 @@
 # ADR 0020 — Migration vers TypeScript, Next.js et React, page par page
 
-Date : 14 décembre 2026. Statut : accepté, étape 1 faite.
+Date : 14 décembre 2026. Statut : accepté, étapes 1 et 2 faites, étape 3 commencée.
 
 ## Contexte
 
@@ -19,7 +19,7 @@ Le site est un serveur Express en JavaScript (≈ 15 000 lignes, 30 pages) qui a
 
 1. Fait : socle Next.js, repli Express, CSP, page de contact en React.
 2. Les modules de `lib/` en TypeScript, en commençant par ceux que les pages Next importent (`chrome`, `navigation`, `store`, `assets`, `csp`).
-3. Les pages de contenu (rendez-vous, studio, matières, pages légales), puis marques et designers, familles, catalogue, fiche produit, sélection.
+3. Fait pour les pages de contenu : studio, matières, rendez-vous (formulaire en composant React, carte Leaflet dans `v3/pages/rendez-vous.js`) et les quatre pages légales (onglets des CGV en composant React), avec leurs alias `/about` et `/privacy` réécrits par `src/proxy.ts`. Le contenu de chaque page vit dans `src/site/PageContent.tsx`, partagé avec l'extrait markdown des agents. Restent marques et designers, familles, catalogue, fiche produit, sélection.
 4. Le chrome (en-tête, pied, tiroir) en composants React, puis les modules de `v3/`.
 5. Retrait d'Express quand plus aucune URL ne passe par lui.
 

@@ -1,29 +1,27 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const legal = require('../lib/render/legal.ts');
-const { renderPage, generatorFor } = require('../lib/render/layout.ts');
 
 // Contenu rendu depuis sa source (ADR 0013) : pages légales (docs/legal/*.md), sans HTML généré commité.
 // (Le journal, qui suivait la même mécanique, a été retiré du site le 20 octobre 2026.)
-test('les 4 pages légales se rendent depuis les sources markdown : en-tête de page, H1, prose, et CGV à deux onglets', () => {
+test('les 4 pages légales se rendent depuis les sources markdown : en-tête de page, prose, et CGV à deux onglets', () => {
   assert.deepEqual(legal.legalPages().sort(), ['conditions-generales-de-vente.html', 'mentions-legales.html', 'politique-cookies.html', 'politique-et-vie-privee.html']);
   for (const rel of legal.legalPages()) {
-    const f = legal.legalFragment(rel);
-    assert.match(f, /^<!--page \{"title":"[^"]+ · Mikado Deco","description":"[^"]+","canonical":"\/[a-z-]+\.html"\} -->/, rel);
-    assert.match(f, /<h1 class="serif">[^<]+<\/h1>/, rel);
-    assert.match(f, /class="prose"/, rel);
-    assert.doesNotMatch(f, /\[DATE/, `${rel} : un [DATE…] non remplacé`);
-    assert.doesNotMatch(f, /⚠️|note interne|note technique|brouillon|a valider/i, `${rel} : une note interne a fui`);
-    assert.equal(generatorFor(rel), 'legal');
-    const page = renderPage(rel);
-    assert.match(page, /<link rel="canonical" href="https:\/\/www\.mikadodeco\.be\/[a-z-]+\.html" \/>/);
+    const view = legal.legalView(rel);
+    assert.match(view.title, /^[^<]+ · Mikado Deco$/, rel);
+    assert.ok(view.description && view.h1 && view.intro, rel);
+    const html = view.layout === 'tabs' ? view.panels.map((p) => p.html).join('\n') : view.html;
+    assert.match(html, /<h2>/, rel);
+    assert.doesNotMatch(html, /\[DATE/, `${rel} : un [DATE…] non remplacé`);
+    assert.doesNotMatch(html, /⚠️|note interne|note technique|brouillon|a valider/i, `${rel} : une note interne a fui`);
   }
-  const cgv = legal.legalFragment('conditions-generales-de-vente.html');
-  assert.equal((cgv.match(/role="tabpanel"/g) || []).length, 2, 'Particuliers + Professionnels');
-  assert.match(cgv, /id="panel-particuliers" aria-labelledby="tab-particuliers">/);
-  assert.match(cgv, /id="panel-professionnels" aria-labelledby="tab-professionnels" hidden>/);
-  assert.match(cgv, /Version applicable à partir du 24\/09\/2026/, 'la date des CGV vient de data/legal-pages.json');
-  assert.match(legal.legalFragment('mentions-legales.html'), /Dernière mise à jour : 10\/06\/2026/);
+  const cgv = legal.legalView('conditions-generales-de-vente.html');
+  assert.equal(cgv.layout, 'tabs');
+  assert.deepEqual(cgv.panels.map((p) => [p.id, p.label]), [['particuliers', 'Particuliers'], ['professionnels', 'Professionnels']]);
+  assert.match(cgv.panels[0].html, /Version applicable à partir du 24\/09\/2026/, 'la date des CGV vient de data/legal-pages.json');
+  const mentions = legal.legalView('mentions-legales.html');
+  assert.equal(mentions.layout, 'simple');
+  assert.match(mentions.html, /^<p class="legal-updated"><em>Dernière mise à jour : 10\/06\/2026<\/em><\/p>/);
 });
 
 test('convertisseur markdown : titres, listes, tableau, liens réécrits, gras/italique, notes internes retirées', () => {

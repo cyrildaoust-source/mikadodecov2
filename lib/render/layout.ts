@@ -17,7 +17,6 @@ import path from 'node:path';
 import { PAGES_MANIFEST, ORIGIN, isNoindex } from '../config.ts';
 import { TEMPLATES_DIR, V3_DIR } from '../paths.ts';
 import { storeJsonLd } from '../store.ts';
-import { legalFragment } from './legal.ts';
 import { errorMessage, isRecord } from '../guards.ts';
 
 // Réglages d'une page : en-tête <!--page …--> du fragment, complété par la route.
@@ -80,29 +79,10 @@ function parseFragment(src: string, rel: string, file = rel): Fragment {
   return { meta, head, body: src.replace(/\s+$/, ''), file };
 }
 
-// Pages produites depuis une source plutôt que depuis un fichier (ADR 0013) : les pages légales
-// (docs/legal/*.md, déclarées `generated: "legal"` dans le manifeste). Rendues une fois par processus.
-const GENERATED: Record<string, (rel: string) => string> = {
-  legal: (rel) => legalFragment(rel),
-};
-function generatorFor(rel: string): string | null {
-  const entry = PAGES_MANIFEST.pages.find((p) => p.file === rel);
-  return entry && 'generated' in entry && entry.generated ? entry.generated : null;
-}
-
 // Fragment lu et découpé ; mémorisé tant que le fichier ne change pas (mtime) — sur Vercel il
 // ne change jamais, en local on peut éditer une page sans relancer le serveur.
 const _cache = new Map<string, { mtime?: number; fragment: Fragment }>();
 function loadFragment(rel: string): Fragment {
-  const gen = generatorFor(rel);
-  const generate = gen ? GENERATED[gen] : undefined;
-  if (gen && generate) {
-    const hit = _cache.get('generated:' + rel);
-    if (hit) return hit.fragment;
-    const fragment = parseFragment(generate(rel), rel, `${gen}:${rel}`);
-    _cache.set('generated:' + rel, { fragment });
-    return fragment;
-  }
   const file = fragmentPath(rel);
   const mtime = fs.statSync(file).mtimeMs;
   const hit = _cache.get(file);
@@ -152,4 +132,4 @@ function renderPage(rel: string, overrides: PageMeta = {}): string {
   return layout().replace(/\{\{(\w+)\}\}/g, (_m: string, key: string) => values[key] ?? '');
 }
 
-export { absUrl, generatorFor, loadFragment, renderPage };
+export { absUrl, loadFragment, renderPage };

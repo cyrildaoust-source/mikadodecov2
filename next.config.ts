@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import functionFiles from './next.function-files.json' with { type: 'json' };
+import { NEXT_PAGES } from './src/site/pages';
 
 // Migration progressive vers Next.js (décembre 2026).
 // Toute URL que Next ne sert pas (aucune page de src/app, aucun fichier de public/) retombe sur
@@ -15,7 +16,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/legacy': dotted(functionFiles.include),
     '/api/agents': dotted(functionFiles.include),
-    '/contact.html': dotted(functionFiles.include),
+    // Pages Next.js : lib/ lit ses données (chrome, navigation, pages légales) sur le disque.
+    ...Object.fromEntries(NEXT_PAGES.map((page) => [page.path, dotted(functionFiles.include)])),
   },
   outputFileTracingExcludes: {
     '/**': dotted(functionFiles.exclude),

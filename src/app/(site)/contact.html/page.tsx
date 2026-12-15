@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import { ContactContent } from '../../../site/contact/ContactContent';
-import { breadcrumb, contentTrail } from '../../../site/legacy';
+import { breadcrumbHtml, PageContent } from '../../../site/PageContent';
 import { pageMetadata } from '../../../site/metadata';
 import { ModuleScript } from '../../../site/ModuleScript';
-import { NEXT_PAGES } from '../../../site/pages';
+import { registeredPage } from '../../../site/pages';
 
-const [contactPage] = NEXT_PAGES;
+const page = registeredPage('contact.html');
 
-export const metadata: Metadata = pageMetadata(contactPage);
+export const metadata: Metadata = pageMetadata(page);
 
 export default async function ContactPage() {
-  const trail = contentTrail(contactPage.rel);
-  if (!trail) throw new Error('contact.html : fil d’Ariane absent de lib/render/navigation.js');
-  const crumbs = await breadcrumb(trail, contactPage.path);
   return (
     <>
-      <ContactContent breadcrumbHtml={crumbs.html} />
+      <PageContent rel={page.rel} breadcrumbHtml={await breadcrumbHtml(page)} />
       <ModuleScript src="/pages/contact.js" />
     </>
   );

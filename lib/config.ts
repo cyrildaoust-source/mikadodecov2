@@ -97,7 +97,9 @@ const isNoindex = (rel: string): boolean => PAGES.get(rel)?.index === false;
 // existantes, qui portent leur propre <link rel="canonical"> → pas de doublon.
 const AGENT_ALIASES = Object.fromEntries(Object.entries(PAGES_MANIFEST.aliases).filter(([k]) => k.startsWith('/')));
 function resolveSsrRel(p: string): string | null {
-  if (AGENT_ALIASES[p]) return AGENT_ALIASES[p];
+  // Alias d'une page servie par Next.js : src/proxy.ts le réécrit avant d'arriver ici.
+  const alias = AGENT_ALIASES[p];
+  if (alias) return SSR_PAGES.has(alias) ? alias : null;
   if (p === '/') return 'index.html';
   if (p.endsWith('.html')) {
     const rel = p.slice(1);

@@ -4,7 +4,7 @@
 import Negotiator from 'negotiator';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cspHeader, newNonce } from './site/csp';
-import { pageForPath } from './site/pages';
+import { pageForAlias, pageForPath } from './site/pages';
 
 // Même cache qu'Express pour ses pages. `Vary: Accept` n'est pas repris : Next réécrit Vary sur ses
 // pages, et max-age=0 sans s-maxage interdit déjà au CDN de servir l'une pour l'autre.
@@ -18,7 +18,8 @@ function wantsMarkdown(accept: string | null): boolean {
 }
 
 export function proxy(request: NextRequest): NextResponse {
-  const page = pageForPath(request.nextUrl.pathname);
+  const alias = pageForAlias(request.nextUrl.pathname);
+  const page = pageForPath(request.nextUrl.pathname) ?? alias;
   if (!page) return NextResponse.next();
 
   if (wantsMarkdown(request.headers.get('accept'))) {
@@ -35,12 +36,15 @@ export function proxy(request: NextRequest): NextResponse {
   // Next lit le nonce dans cet en-tête de requête et le pose sur ses propres scripts.
   requestHeaders.set('Content-Security-Policy', policy);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // Alias (/about) : la page servie à cette adresse, sans redirection (comme Express le faisait).
+  const response = alias
+    ? NextResponse.rewrite(new URL(page.path, request.url), { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', policy);
   for (const [name, value] of Object.entries(PAGE_HEADERS)) response.headers.set(name, value);
   return response;
 }
 
 export const config = {
-  matcher: ['/contact.html'],
+  matcher: ['/contact.html', '/studio.html', '/materiaux.html', '/rendez-vous.html', '/mentions-legales.html', '/conditions-generales-de-vente.html', '/politique-cookies.html', '/politique-et-vie-privee.html', '/about', '/privacy'],
 };

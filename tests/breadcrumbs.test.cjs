@@ -20,15 +20,23 @@ const trailOf=async p=>{
  return {labels,ld};
 };
 const pages={
- '/studio.html':['Accueil','Mikado Studio'],
- '/materiaux.html':['Accueil','Matières'],
- '/rendez-vous.html':['Accueil','Rendez-vous'],
  '/nuancier-fermob.html':['Accueil','Marques','Fermob','Nuancier Fermob'],
- '/mentions-legales.html':['Accueil','Mentions légales'],
- '/conditions-generales-de-vente.html':['Accueil','Conditions générales de vente'],
- '/politique-cookies.html':['Accueil','Politique cookies'],
- '/politique-et-vie-privee.html':['Accueil','Politique de confidentialité'],
 };
+// Pages servies par Next.js (ADR 0020) : même fil, lu par src/site/PageContent.tsx et le layout.
+const nextPages={
+ 'studio.html':['Accueil','Mikado Studio'],
+ 'materiaux.html':['Accueil','Matières'],
+ 'rendez-vous.html':['Accueil','Rendez-vous'],
+ 'contact.html':['Accueil','Contact'],
+ 'mentions-legales.html':['Accueil','Mentions légales'],
+ 'conditions-generales-de-vente.html':['Accueil','Conditions générales de vente'],
+ 'politique-cookies.html':['Accueil','Politique cookies'],
+ 'politique-et-vie-privee.html':['Accueil','Politique de confidentialité'],
+};
+test('les pages Next.js ont leur fil d\'Ariane dans lib/render/navigation.ts',()=>{
+ const {contentPageTrail}=require('../lib/render/navigation.ts');
+ for(const [rel,expected] of Object.entries(nextPages)) assert.deepEqual(contentPageTrail(rel)?.map(c=>c.label),expected,rel);
+});
 test('les pages de contenu reçoivent leur fil d\'Ariane du serveur, identique au JSON-LD',async()=>{
  for(const [p,expected] of Object.entries(pages)){
   const {labels,ld}=await trailOf(p);

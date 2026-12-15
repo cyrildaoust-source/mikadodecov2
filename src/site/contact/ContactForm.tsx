@@ -3,7 +3,7 @@
 // à POST /api/contact. La mesure passe par l'événement `mikado:track`, que le module de page
 // v3/pages/contact.js relaie à tracking.mjs (une seule instance du consentement par page).
 import { useState, type FormEvent } from 'react';
-import { TRACK_EVENT, type TrackDetail } from '../track-event';
+import { EMAIL, failureMessage, formText, sendContactRequest, trackLead } from '../contact-request';
 
 type Status =
   | { readonly kind: 'editing'; readonly error: string | null }
@@ -12,16 +12,7 @@ type Status =
 
 type ContactFields = { readonly name: string; readonly email: string; readonly message: string };
 
-type ContactResponse = { readonly error?: unknown };
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const RATE_LIMIT = 'rate_limit';
 const SUBJECTS = ['Conseil produit', 'Demande de devis', 'Prise de rendez-vous showroom', 'Question livraison', 'Après-vente', 'Autre'] as const;
-
-function text(data: FormData, key: string): string {
-  const value = data.get(key);
-  return typeof value === 'string' ? value : '';
-}
 
 function validationError({ name, email, message }: ContactFields): string | null {
   if (!name.trim()) return 'Indiquez votre nom.';
@@ -30,25 +21,11 @@ function validationError({ name, email, message }: ContactFields): string | null
   return null;
 }
 
-function isContactResponse(value: unknown): value is ContactResponse {
-  return typeof value === 'object' && value !== null;
-}
-
-async function send(data: FormData): Promise<void> {
-  const fields: Record<string, string> = {};
-  for (const [key, value] of data.entries()) if (typeof value === 'string') fields[key] = value;
-  const res = await fetch('/api/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...fields, source: 'v3-contact' }),
-  });
-  if (res.status === 429) throw new Error(RATE_LIMIT);
-  const body: unknown = await res.json();
-  if (!res.ok || !isContactResponse(body) || body.error) throw new Error('server');
-}
-
-function track(detail: TrackDetail): void {
-  document.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail }));
+// Tous les champs texte du formulaire, comme l'ancien Object.fromEntries(new FormData(form)).
+function fields(data: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of data.entries()) if (typeof value === 'string') out[key] = value;
+  return out;
 }
 
 export function ContactForm() {
@@ -57,22 +34,16 @@ export function ContactForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const error = validationError({ name: text(data, 'name'), email: text(data, 'email'), message: text(data, 'message') });
+    const error = validationError({ name: formText(data, 'name'), email: formText(data, 'email'), message: formText(data, 'message') });
     if (error) return setStatus({ kind: 'editing', error });
     setStatus({ kind: 'sending' });
     try {
-      await send(data);
+      await sendContactRequest({ ...fields(data), source: 'v3-contact' });
       setStatus({ kind: 'sent' });
-      track({ name: 'generate_lead', data: { form: 'contact' } });
+      trackLead('contact');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (failure) {
-      const rateLimited = failure instanceof Error && failure.message === RATE_LIMIT;
-      setStatus({
-        kind: 'editing',
-        error: rateLimited
-          ? 'Trop de tentatives. Patientez quelques minutes avant de réessayer.'
-          : "L'envoi a échoué. Réessayez ou écrivez à shop@mikadodeco.be.",
-      });
+      setStatus({ kind: 'editing', error: failureMessage(failure) });
     }
   }
 

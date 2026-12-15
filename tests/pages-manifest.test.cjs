@@ -54,7 +54,7 @@ test('lib/config.js lit le manifeste : pages SSR, header solide, entrée active,
   assert.equal(activeForRel('marques.html'), 'Marques');
   assert.equal(activeForRel('family-page.html'), 'Mobilier');
   assert.equal(activeForRel('contact.html'), '');
-  assert.equal(resolveSsrRel('/about'), 'studio.html');
+  assert.equal(resolveSsrRel('/about'), null, 'alias d’une page Next.js : servi par src/proxy.ts');
   assert.equal(resolveSsrRel('/'), 'index.html');
   assert.equal(resolveSsrRel('/produit.html'), null);           // gabarit : route dédiée, pas la générique
   assert.equal(resolveSsrRel('/journal/x.html'), null, 'le journal est parti (410 par la route dédiée)');

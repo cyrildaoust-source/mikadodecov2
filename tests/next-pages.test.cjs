@@ -18,7 +18,8 @@ const matched = matcher ? [...matcher[1].matchAll(/'([^']+)'/g)].map((m) => m[1]
 test('pages Next.js : manifeste, registre src/site/pages.ts et matcher de src/proxy.ts concordent', () => {
   assert.ok(nextPages.length > 0, 'au moins une page migrée');
   assert.deepEqual(registered, nextPages, 'registre = pages `next` du manifeste');
-  assert.deepEqual(matched, nextPages, 'matcher du proxy = pages `next` du manifeste (CSP et négociation markdown)');
+  const aliases = Object.entries(manifest.aliases).filter(([path, rel]) => path.startsWith('/') && nextPages.includes('/' + rel)).map(([path]) => path);
+  assert.deepEqual(matched, [...nextPages, ...aliases].sort(), 'matcher du proxy = pages `next` du manifeste et leurs alias (CSP et négociation markdown)');
 });
 
 test('pages Next.js : chacune a sa page React et n’a plus de fragment dans v3/', () => {
@@ -28,9 +29,9 @@ test('pages Next.js : chacune a sa page React et n’a plus de fragment dans v3/
   }
 });
 
-test('le module de page de contact est toujours une entrée du build (référencé depuis src/)', () => {
+test('les modules des pages Next.js sont des entrées du build (référencés depuis src/)', () => {
   const { entries } = require('../lib/assets.ts');
-  assert.ok(entries().js.includes('/pages/contact.js'));
+  for (const module of ['/pages/contact.js', '/pages/studio.js', '/pages/materiaux.js', '/pages/rendez-vous.js', '/pages/legal.js']) assert.ok(entries().js.includes(module), module);
 });
 
 test('URL sans extension d’une page Next.js : 301 vers la page .html, comme pour les pages d’Express', async () => {

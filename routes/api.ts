@@ -16,7 +16,7 @@ import { blobConfigured } from '../lib/services/catalog-index-store.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT_DIR, V3_DIR } from '../lib/paths.ts';
-import { legalFragment, legalPages } from '../lib/render/legal.ts';
+import { legalPages, legalView } from '../lib/render/legal.ts';
 import { redirectionStats } from '../lib/redirections.ts';
 import { adminStatus as newsletterAdminStatus } from '../lib/newsletter.ts';
 import { errorMessage, isRecord, queryText } from '../lib/guards.ts';
@@ -276,7 +276,7 @@ router.get('/api/health', async (req, res) => {
   } catch (error) { shopify = 'down: ' + errorMessage(error); }
   // Contenu rendu depuis la source (ADR 0013) : les sources sont-elles embarquées, les pages se rendent-elles ?
   const content: { sources: { legal: boolean }; legal?: string } = { sources: { legal: fs.existsSync(path.join(ROOT_DIR, 'docs', 'legal', 'mentions-legales.md')) } };
-  try { legalFragment('mentions-legales.html'); content.legal = legalPages().length + ' pages'; } catch (e) { content.legal = 'erreur : ' + errorMessage(e); }
+  try { legalView('mentions-legales.html'); content.legal = legalPages().length + ' pages'; } catch (e) { content.legal = 'erreur : ' + errorMessage(e); }
   // Application Admin de l'inscription newsletter (ADR 0017) : une lecture par mode, cachée 5 min ; informatif.
   let newsletter: unknown;
   try { newsletter = await Promise.race([newsletterAdminStatus(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout 4 s')), 4000))]); }

@@ -3,9 +3,9 @@
 // Les quatre pages légales (mentions, CGV à onglets, confidentialité, cookies) sont produites à la
 // demande à partir des sources markdown de docs/legal/ (rédigées par l'avocate et Cyril) et de la
 // configuration data/legal-pages.json : nettoyage déterministe piloté par marqueurs (notes internes,
-// encadrés « à retirer », en-têtes de brouillon), conversion md → HTML maison, puis FRAGMENT du layout
-// unique (lib/render/layout.js). Rendu une fois par processus (les sources ne changent qu'avec un
-// déploiement). Code déplacé de scripts/build-legal.mjs (générateur supprimé), pas réécrit.
+// encadrés « à retirer », en-têtes de brouillon), conversion md → HTML maison, puis page React
+// (src/site/legal/LegalContent.tsx, ADR 0020). Rendu une fois par processus (les sources ne changent
+// qu'avec un déploiement).
 //
 // Ne lit JAMAIS 00-NOTES-avocate-et-cyril.md ni le .docx.
 // Garde-fous : esc()/attrEsc(), une source manquante ou une page vide lève une erreur explicite ;
@@ -207,74 +207,43 @@ function bodyFromSource(file: string, { stripHeader, date }: { stripHeader?: boo
   return mdToHtml(md);
 }
 
-const pageMeta = (cfg: LegalPage, out: string): string => `<!--page ${JSON.stringify({ title: cfg.title, description: cfg.desc, canonical: `/${out}` })} -->`;
-const pagehead = (cfg: LegalPage): string => `    <div data-breadcrumb></div>
-    <div class="pagehead">
-      <h1 class="serif">${esc(cfg.h1)}</h1>
-      <p>${esc(cfg.intro)}</p>
-    </div>`;
+// Contenu d'une page légale pour sa page React (src/site/legal/LegalContent.tsx) : en-tête de page
+// et corps HTML déjà échappé, d'une seule prose ou en onglets (CGV).
+export type LegalPanel = { id: string; label: string; html: string };
+export type LegalView = { title: string; description: string; h1: string; intro: string }
+  & ({ layout: 'simple'; html: string } | { layout: 'tabs'; panels: [LegalPanel, ...LegalPanel[]] });
 
-// Page simple (mentions, confidentialité, cookies).
-function renderSimple(cfg: Extract<LegalPage, { layout: 'simple' }>, out: string): string {
+// Page simple (mentions, confidentialité, cookies) : la date de mise à jour ouvre la prose.
+function simpleBody(cfg: Extract<LegalPage, { layout: 'simple' }>, rel: string): string {
   const body = bodyFromSource(cfg.sources[0], { stripHeader: true, date: cfg.date });
-  if (!body.trim()) throw new Error(`Page « ${out} » : contenu vide après conversion.`);
-  return `${pageMeta(cfg, out)}
-  <main id="contenu" class="page wrap">
-${pagehead(cfg)}
-    <div class="prose">
-      <p class="legal-updated"><em>Dernière mise à jour : ${esc(cfg.date || PUBLISH_DATE)}</em></p>
-${body}
-    </div>
-  </main>
-  <script type="module">
-    import { initShell } from "/shell.mjs";
-    initShell({ active: "", hero: false });
-  </script>
-`;
+  if (!body.trim()) throw new Error(`Page « ${rel} » : contenu vide après conversion.`);
+  return `<p class="legal-updated"><em>Dernière mise à jour : ${esc(cfg.date || PUBLISH_DATE)}</em></p>\n${body}`;
 }
 
-// Page CGV à onglets (deux panneaux statiques indexables).
-function renderTabs(cfg: Extract<LegalPage, { layout: 'tabs' }>, out: string): string {
-  const panels = cfg.panels.map((p) => {
-    const body = bodyFromSource(p.source, { stripHeader: false, date: cfg.date });
-    if (!body.trim()) throw new Error(`Page « ${out} », panneau « ${p.label} » : contenu vide.`);
-    return { ...p, body };
+// Page CGV à onglets : deux panneaux statiques indexables.
+function tabPanels(cfg: Extract<LegalPage, { layout: 'tabs' }>, rel: string): [LegalPanel, ...LegalPanel[]] {
+  const panels = cfg.panels.map((p): LegalPanel => {
+    const html = bodyFromSource(p.source, { stripHeader: false, date: cfg.date });
+    if (!html.trim()) throw new Error(`Page « ${rel} », panneau « ${p.label} » : contenu vide.`);
+    return { id: p.id, label: p.label, html };
   });
-  const tabBtns = panels.map((p, idx) => {
-    const on = idx === 0;
-    return `        <button class="chip${on ? ' is-active' : ''}" role="tab" id="tab-${p.id}" aria-controls="panel-${p.id}" aria-selected="${on ? 'true' : 'false'}"${on ? '' : ' tabindex="-1"'}>${esc(p.label)}</button>`;
-  }).join('\n');
-  const options = panels.map((p, idx) => `        <option value="${attrEsc(p.id)}"${idx === 0 ? ' selected' : ''}>${esc(p.label)}</option>`).join('\n');
-  const sections = panels.map((p, idx) =>
-    `    <section class="prose" role="tabpanel" id="panel-${p.id}" aria-labelledby="tab-${p.id}"${idx === 0 ? '' : ' hidden'}>
-${p.body}
-    </section>`).join('\n');
-  return `${pageMeta(cfg, out)}
-  <main id="contenu" class="page wrap">
-${pagehead(cfg)}
-    <div class="chips" role="tablist" aria-label="Type de client">
-${tabBtns}
-    </div>
-    <select class="chips-select" data-legal-select aria-label="Type de client">
-${options}
-    </select>
-${sections}
-  </main>
-  <script type="module" src="/pages/conditions-generales-de-vente.js"></script>
-`;
+  const [first, ...rest] = panels;
+  if (!first) throw new Error(`Page « ${rel} » : aucun panneau.`);
+  return [first, ...rest];
 }
 
-// Fragment d'une page légale (rel = « mentions-legales.html »…), mémorisé par processus.
-const _cache = new Map<string, string>();
-function legalFragment(rel: string): string {
+// Contenu d'une page légale (rel = « mentions-legales.html »…), mémorisé par processus.
+const _cache = new Map<string, LegalView>();
+function legalView(rel: string): LegalView {
   const hit = _cache.get(rel);
   if (hit !== undefined) return hit;
   const cfg = PAGES[rel];
   if (!cfg) throw new Error(`Page légale inconnue : ${rel}`);
-  const html = cfg.layout === 'tabs' ? renderTabs(cfg, rel) : renderSimple(cfg, rel);
-  _cache.set(rel, html);
-  return html;
+  const head = { title: cfg.title, description: cfg.desc, h1: cfg.h1, intro: cfg.intro };
+  const view: LegalView = cfg.layout === 'tabs' ? { ...head, layout: 'tabs', panels: tabPanels(cfg, rel) } : { ...head, layout: 'simple', html: simpleBody(cfg, rel) };
+  _cache.set(rel, view);
+  return view;
 }
 const legalPages = () => Object.keys(PAGES);
 
-export { clean, legalFragment, legalPages, mdToHtml };
+export { clean, legalPages, legalView, mdToHtml };

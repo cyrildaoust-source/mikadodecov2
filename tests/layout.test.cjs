@@ -18,11 +18,11 @@ test('chaque page et gabarit est un fragment complet : titre et description, un 
 });
 
 test('renderPage assemble le layout : document, balises communes, valeurs de la page, extras data-head', () => {
-  const html = renderPage('studio.html');
+  const html = renderPage('index.html');
   assert.match(html, /^<!DOCTYPE html>\n<html lang="fr">/);
-  assert.match(html, /<title>Mikado Studio, aménagement intérieur à Bruxelles · Mikado Deco<\/title>/);
-  assert.match(html, /<meta name="description" content="Mikado Studio, le conseil en aménagement/);
-  assert.match(html, /<link rel="canonical" href="https:\/\/www\.mikadodeco\.be\/studio\.html" \/>/);
+  assert.match(html, /<title>Magasin de déco et mobilier design à Bruxelles · Mikado Deco<\/title>/);
+  assert.match(html, /<meta name="description" content="Magasin de déco et de mobilier design à Uccle/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.mikadodeco\.be\/" \/>/);
   assert.match(html, /<meta property="og:image" content="https:\/\/www\.mikadodeco\.be\/images\/og-default\.jpg" \/>\n\s+<meta property="og:image:width" content="1200"/, 'dimensions pour l’image par défaut');
   assert.match(html, /"@type": "FurnitureStore"/, 'JSON-LD propre à la page (data-head) présent');
   for (const must of ['id="mikado-head"', 'cormorant-garamond-latin-600', 'href="/styles.css"', 'use.typekit.net/gqc3ska.css']) assert.ok(html.includes(must), must);
@@ -42,7 +42,7 @@ test('overrides : titre, description, image, url, robots ; pas de dimensions pou
   const soft404 = renderPage('produit.html', { robots: 'noindex,follow' });   // coquille 404 d'une fiche inexistante
   assert.match(soft404, /<meta name="robots" content="noindex,follow" \/>/);
   assert.doesNotMatch(soft404, /<link rel="canonical"/, 'une page noindex ne déclare pas de canonical (le script inline de la fiche en parle, lui)');
-  assert.doesNotMatch(renderPage('studio.html'), /name="robots"/);
+  assert.doesNotMatch(renderPage('index.html'), /name="robots"/);
   assert.match(renderPage('404.html'), /<meta name="robots" content="noindex" \/>/, 'robots déclaré par la page');
   const selection = renderPage('selection.html');                            // `index: false` dans le manifeste (panier)
   assert.match(selection, /<meta name="robots" content="noindex,follow" \/>/, 'noindex posé par le manifeste');

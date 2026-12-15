@@ -2,8 +2,8 @@
 // les envoie ici). Même conversion qu'Express (lib/render/agents.js → htmlToMarkdown).
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ContactContent } from '../../site/contact/ContactContent';
-import { breadcrumb, contentTrail, htmlToMarkdown, ORIGIN } from '../../site/legacy';
+import { htmlToMarkdown, ORIGIN } from '../../site/legacy';
+import { breadcrumbHtml, PageContent } from '../../site/PageContent';
 import { pageForRel } from '../../site/pages';
 
 const escapeAttr = (value: string): string =>
@@ -16,9 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(404).end();
     return;
   }
-  const trail = contentTrail(page.rel);
-  const crumbs = trail ? await breadcrumb(trail, page.path) : { html: '' };
-  const main = renderToStaticMarkup(<ContactContent breadcrumbHtml={crumbs.html} />);
+  const main = renderToStaticMarkup(<PageContent rel={page.rel} breadcrumbHtml={await breadcrumbHtml(page)} />);
   const html = `<title>${escapeAttr(page.title)}</title><meta name="description" content="${escapeAttr(page.description)}" />${main}`;
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.setHeader('Vary', 'Accept');

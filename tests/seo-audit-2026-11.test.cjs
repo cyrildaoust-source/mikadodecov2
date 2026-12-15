@@ -63,16 +63,17 @@ test('Black Month : terminée le 1er décembre au matin (prolongé au Cyber Mond
 
 test('magasin : une seule source de données structurées pour l’accueil, le contact et Mikado Studio', () => {
   const { renderPage } = require('../lib/render/layout.ts');
-  for (const page of ['index.html', 'studio.html']) {
+  for (const page of ['index.html']) {
     const html = renderPage(page);
     assert.match(html, /"@type": "FurnitureStore"/, page);
     assert.match(html, /"streetAddress": "75 Rue du Doyenné"/, page);
     assert.match(html, /"opens": "10:30"/, page);
     assert.doesNotMatch(html, /STORE-JSONLD/, page);
   }
-  assert.match(renderPage('studio.html'), /"@type": "Service"[\s\S]*"name": "Mikado Studio"/);
-  // La page de contact est servie par Next.js (décembre 2026) : même source (lib/store.js) via src/site/legacy.ts.
+  assert.match(require('../lib/store.ts').storeJsonLd({ studio: true }), /"@type": "Service"[\s\S]*"name": "Mikado Studio"/);
+  // Contact et Mikado Studio sont servis par Next.js (décembre 2026) : même source (lib/store.ts) via src/site/legacy.ts.
   const read = (...parts) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', ...parts), 'utf8');
-  assert.match(read('site', 'pages.ts'), /rel: 'contact\.html'[\s\S]*?storeJsonLd: true/, 'contact : JSON-LD du magasin demandé');
-  assert.match(read('app', '(site)', 'layout.tsx'), /storeJsonLd\(\)/, 'pages Next.js : JSON-LD du magasin depuis lib/store.js');
+  assert.match(read('site', 'pages.ts'), /rel: 'contact\.html'[\s\S]*?storeJsonLd: 'store'/, 'contact : JSON-LD du magasin demandé');
+  assert.match(read('site', 'pages.ts'), /rel: 'studio\.html'[\s\S]*?storeJsonLd: 'studio'/, 'Mikado Studio : magasin et service');
+  assert.match(read('app', '(site)', 'layout.tsx'), /storeJsonLd\(page\.storeJsonLd\)/, 'pages Next.js : JSON-LD du magasin depuis lib/store.ts');
 });
