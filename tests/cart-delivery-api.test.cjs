@@ -18,7 +18,7 @@ before(async () => {
     captured = variables;
     return Response.json({data:{cartCreate:{cart:{checkoutUrl:'https://delivery.test/checkouts/test'},userErrors:[]}}});
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise(r => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

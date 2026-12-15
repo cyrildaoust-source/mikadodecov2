@@ -4,8 +4,8 @@ const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const christmas = require('../lib/christmas');
-const { leadTimeFor, IN_STOCK_RANGE } = require('../lib/lead-time');
+const christmas = require('../lib/christmas.ts');
+const { leadTimeFor, IN_STOCK_RANGE } = require('../lib/lead-time.ts');
 
 const clock = (iso) => { process.env.MIKADO_CLOCK = iso; };
 afterEach(() => { delete process.env.MIKADO_CLOCK; });

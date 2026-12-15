@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "next start",
+    "dev": "next dev",
+    "start:legacy": "node server.ts",
+    "dev:legacy": "nodemon server.ts",
     "check": "node scripts/check-syntax.mjs",
-    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "build": "node scripts/build.mjs && next build",
     "parity": "node scripts/route-parity.mjs",
     "smoke": "node scripts/smoke.mjs",
     "browser": "node scripts/browser-check.mjs",
@@ -19,13 +22,24 @@
     "cors": "^2.8.5",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
-    "express-rate-limit": "^8.7.0"
+    "express-rate-limit": "^8.7.0",
+    "negotiator": "^1.1.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/negotiator": "^0.6.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "nodemon": "^3.0.2",
     "playwright": "^1.63.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": "22.x"

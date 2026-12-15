@@ -14,7 +14,7 @@ const campaigns = JSON.parse(readFileSync(join(ROOT, 'data', 'campaigns.json'), 
 function jsFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    return statSync(p).isDirectory() ? jsFiles(p) : /\.(js|cjs|mjs)$/.test(name) ? [p] : [];
+    return statSync(p).isDirectory() ? jsFiles(p) : /\.(js|cjs|mjs|ts|tsx)$/.test(name) ? [p] : [];
   });
 }
 
@@ -49,7 +49,7 @@ test('campaigns.json : collections de campagne, textes et fenêtres de promotion
 });
 
 test('lib/config.js dérive la campagne et la promotion de campaigns.json', () => {
-  const config = require('../lib/config');
+  const config = require('../lib/config.ts');
   assert.deepEqual(Object.keys(config.CAMPAIGN_COLLECTIONS), Object.keys(campaigns.collections));
   assert.deepEqual(config.COLLECTION_TEXTS, campaigns.collectionTexts);
   assert.equal(config.HOME_STORIES_PROMOTION.handle, campaigns.promotions[0].handle);
@@ -61,11 +61,11 @@ test('lib/config.js dérive la campagne et la promotion de campaigns.json', () =
 
 test('aucune clause de filtre Shopify ni date de promotion en dur dans lib/ et routes/', () => {
   const offenders = [];
-  // Exception connue : lib/product-recommendations.js compose ses requêtes de « scène » (types
+  // Exception connue : lib/product-recommendations.ts compose ses requêtes de « scène » (types
   // qui se servent ensemble) en dur ; c'est une règle du moteur de recommandation, couverte par ses
   // propres tests, candidate à data/ dans un lot ultérieur.
-  const EXCEPTIONS = new Set([join(ROOT, 'lib', 'product-recommendations.js')]);
-  for (const f of [...jsFiles(join(ROOT, 'lib')), ...jsFiles(join(ROOT, 'routes')), join(ROOT, 'app.js'), join(ROOT, 'server.js')].filter((f) => !EXCEPTIONS.has(f))) {
+  const EXCEPTIONS = new Set([join(ROOT, 'lib', 'product-recommendations.ts')]);
+  for (const f of [...jsFiles(join(ROOT, 'lib')), ...jsFiles(join(ROOT, 'routes')), join(ROOT, 'app.ts'), join(ROOT, 'server.ts')].filter((f) => !EXCEPTIONS.has(f))) {
     const src = readFileSync(f, 'utf8');
     if (/product_type:"/.test(src)) offenders.push(`${f} : clause product_type:"…" en dur`);
     if (/Date\.parse\('20\d\d-/.test(src)) offenders.push(`${f} : date de campagne en dur`);

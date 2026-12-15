@@ -2,7 +2,7 @@
 //   1. v3/cart.mjs : toutes les suites d'actions de l'interface jusqu'à PROFONDEUR, depuis des paniers
 //      enregistrés propres ou anciens (doublons, quantités hors bornes) ;
 //   2. cartKey : l'empreinte distingue exactement les paniers (l'hypothèse dont dépend Apercu.tla) ;
-//   3. lib/delivery-estimate.js + lib/lead-time.js : délai et retrait annoncés au panier, sur une grille de
+//   3. lib/delivery-estimate.ts + lib/lead-time.ts : délai et retrait annoncés au panier, sur une grille de
 //      stocks, de quantités et de sources de délai, pendant et hors allongement des fêtes.
 // Sortie 1 au premier contre-exemple, avec la suite d'actions qui y mène. Voir verification/panier/README.md.
 import { createRequire } from "node:module";
@@ -21,8 +21,8 @@ const events = [];
 globalThis.document = { dispatchEvent: (e) => events.push(e.type), querySelectorAll: () => [] };
 
 const cart = await import("../../v3/cart.mjs");
-const { normalizeItems, estimateDelivery } = require("../../lib/delivery-estimate.js");
-const { IN_STOCK, PICKUP_READY, leadTimeFor, parse } = require("../../lib/lead-time.js");
+const { normalizeItems, estimateDelivery } = require("../../lib/delivery-estimate.ts");
+const { IN_STOCK, PICKUP_READY, leadTimeFor, parse } = require("../../lib/lead-time.ts");
 
 let checks = 0;
 function fail(what, trace, detail) {

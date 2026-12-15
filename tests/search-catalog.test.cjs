@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {parseSearch}=require('../lib/search-intent');
-const {buildFilterProduct}=require('../lib/catalog-filters');
-const {prepareSearchProduct,searchCatalog,dimensions,readSearchCatalog,near}=require('../lib/search-catalog');
+const {parseSearch}=require('../lib/search-intent.ts');
+const {buildFilterProduct}=require('../lib/catalog-filters.ts');
+const {prepareSearchProduct,searchCatalog,dimensions,readSearchCatalog,near}=require('../lib/search-catalog.ts');
 function product({name='Table test',type='table',dims='',description='',material='Bois',variants=[['Noir','160 × 80 cm',900],['Blanc','200 × 90 cm',700]],...extra}={}) {
   const card={id:'gid://shopify/Product/1',handle:'table-test',name,productType:type,dimensions:dims,description,material,brand:'HAY',tags:[],collections:[],image:'https://cdn.shopify.com/main.jpg',variants:variants.map(([color,size,price],i)=>({id:'gid://shopify/ProductVariant/'+(100+i),title:color,price,available:true,qty:i?0:2,options:[{name:'Couleur',value:color},...(size?[{name:'Dimensions',value:size}]:[])],image:'https://cdn.shopify.com/'+i+'.jpg'})),...extra};
   const raw={tags:card.tags,filterMetafields:[{namespace:'custom',key:'material',value:material},{namespace:'custom',key:'dimensions',value:dims}],variants:{edges:card.variants.map(v=>({node:{selectedOptions:v.options}}))}};
@@ -92,7 +92,7 @@ test('une phrase courante ne vide plus la page : les mots en trop élargissent, 
   assert.equal(parseSearch('éclairage terrasse').criteria.find(c=>c.kind==='family').value,'lampe');
 });
 test('phrase courante : les résultats de la recherche par phrase de Shopify remplacent l’élargissement, dans son ordre',()=>{
-  const {phraseNeeded,phrasePage}=require('../lib/services/search');
+  const {phraseNeeded,phrasePage}=require('../lib/services/search.ts');
   const mk=(id,name,type,price)=>{const p=product({name,type,variants:[['Noir','',price]]});p.card={...p.card,id:'gid://shopify/Product/'+id,handle:'h'+id};return p;};
   const club=mk(1,'Fauteuil Club','fauteuil',900),repos=mk(2,'Fauteuil Repos','fauteuil',4000),lampe=mk(3,'Lampe Apex','lampe',90);
   const q='fauteuil confortable pour le salon',intent=parseSearch(q),data=searchCatalog([club,repos],{q});
@@ -124,7 +124,7 @@ test('une caractéristique décisive absente des fiches ne montre pas de faux r�
   const page=searchCatalog([sofa],{q:'canapé convertible'});
   assert.equal(page.total,0);assert.equal(page.widened,'');
   assert.equal(page.suggestions[0].label,'Sans « Convertible »');
-  const {phrasePage}=require('../lib/services/search');
+  const {phrasePage}=require('../lib/services/search.ts');
   assert.equal(phrasePage(page,[sofa],{q:'canapé convertible'},parseSearch('canapé convertible'),60),page);
   const swivel=product({name:'Fauteuil Orbo pivotant',type:'fauteuil',variants:[['Noir','',900]]});
   assert.equal(searchCatalog([swivel],{q:'fauteuil pivotant'}).total,1);

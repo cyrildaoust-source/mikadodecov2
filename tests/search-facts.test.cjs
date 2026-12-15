@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {parseSearchFacts,previewFacts}=require('../lib/search-facts');
-const {buildFilterProduct}=require('../lib/catalog-filters');
-const {prepareSearchProduct,searchCatalog,dimensions}=require('../lib/search-catalog');
+const {parseSearchFacts,previewFacts}=require('../lib/search-facts.ts');
+const {buildFilterProduct}=require('../lib/catalog-filters.ts');
+const {prepareSearchProduct,searchCatalog,dimensions}=require('../lib/search-catalog.ts');
 const batch=require('../data/catalog-enrichment/fermob-tables.json');
 const standard=(max=6)=>({version:1,configurations:[{id:'standard',label:'',dimensions:{length:160,width:80,height:74},capacity:{status:'verified',max}}]});
 function product({facts=standard(),variantFacts=null,variable=false,description='',name='Table test'}={}) {

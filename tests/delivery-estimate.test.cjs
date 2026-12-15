@@ -1,7 +1,7 @@
 process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeItems, estimateDelivery, getDeliveryEstimate, realProject } = require('../lib/delivery-estimate');
+const { normalizeItems, estimateDelivery, getDeliveryEstimate, realProject } = require('../lib/delivery-estimate.ts');
 const id = n => `gid://shopify/ProductVariant/${n}`;
 const item = (n, qty = 1) => ({ variantId: id(n), qty });
 const stock = (n, quantityAvailable, extra = {}) => ({ id: id(n), quantityAvailable, requiresShipping: true, ...extra });
@@ -54,7 +54,7 @@ test('the grouped shipment announces the longest lead time; stock lines stay 2�
   assert.equal(estimateDelivery([item(1), item(2)], [stock(1, 0, { product: product({ metafield: { value: '2-3 semaines' } }) }), stock(2, 0, { product: product({ tags: ['delai-long'] }) })]).label, 'délai sur demande');
 });
 test('the stock query also fetches what the lead-time rules need', () => {
-  const { VARIANT_STOCK_QUERY } = require('../lib/delivery-estimate');
+  const { VARIANT_STOCK_QUERY } = require('../lib/delivery-estimate.ts');
   for (const part of ['product {', 'vendor', 'tags', 'collections(first: 20)', 'metafield(namespace: "custom", key: "lead_time")']) assert.ok(VARIANT_STOCK_QUERY.includes(part), part);
 });
 

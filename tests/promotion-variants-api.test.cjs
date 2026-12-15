@@ -29,7 +29,7 @@ before(async()=>{
   if(/query CollectionMembers\(/.test(query))return Response.json({data:{collection:{products:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}}});
   throw Error('Unexpected operation '+query.slice(0,80));
  };
- server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+ server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 

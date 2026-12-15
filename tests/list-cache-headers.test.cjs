@@ -7,8 +7,8 @@ const { join } = require('node:path');
 // Le rendu des listes (sendScopeCatalog) est trop intégré (index, Shopify, gabarits) pour
 // être joué de bout en bout ici : on fige la politique dans la source, comme les autres
 // tests de contrat du dépôt (surtitres, recommandations).
-const pages = readFileSync(join(__dirname, '..', 'lib', 'render', 'pages.js'), 'utf8');
-const api = readFileSync(join(__dirname, '..', 'routes', 'api.js'), 'utf8');
+const pages = readFileSync(join(__dirname, '..', 'lib', 'render', 'pages.ts'), 'utf8');
+const api = readFileSync(join(__dirname, '..', 'routes', 'api.ts'), 'utf8');
 
 test('sendScopeCatalog : page de liste 2 min + SWR 24 h, page filtrée 1 min + SWR 1 h, erreur en no-store', () => {
   const start = pages.indexOf("if(isFilteredState(data.state, scope) || !data.total)");

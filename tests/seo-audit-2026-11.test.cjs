@@ -4,10 +4,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { listingTitle } = require('../lib/render/seo');
-const { brandText, brandAboutHTML, injectBrandAbout } = require('../lib/brand-texts');
-const { filterScope } = require('../lib/filter-scopes');
-const bm = require('../lib/black-month');
+const { listingTitle } = require('../lib/render/seo.ts');
+const { brandText, brandAboutHTML, injectBrandAbout } = require('../lib/brand-texts.ts');
+const { filterScope } = require('../lib/filter-scopes.ts');
+const bm = require('../lib/black-month.ts');
 
 test('titre de liste : le même modèle pour tous les chemins de rendu', () => {
   assert.equal(listingTitle('Vitra', 'brand'), 'Vitra à Bruxelles · Mikado Deco');
@@ -15,7 +15,7 @@ test('titre de liste : le même modèle pour tous les chemins de rendu', () => {
   assert.equal(listingTitle('Chaises', 'subcategory'), 'Chaises design à Bruxelles · Mikado Deco');
   assert.equal(listingTitle('Nouveautés'), 'Nouveautés · Mikado Deco');
   assert.equal(listingTitle(''), 'Mikado Deco');
-  const families = fs.readFileSync(path.join(__dirname, '..', 'lib/family-pages.js'), 'utf8');
+  const families = fs.readFileSync(path.join(__dirname, '..', 'lib/family-pages.ts'), 'utf8');
   assert.doesNotMatch(families, /' · Mikado Deco'/, 'page famille : titre composé à la main');
 });
 
@@ -45,14 +45,14 @@ test('textes de marque : intro de 160 caractères au plus, bloc « À propos » 
   assert.match(shop, /<p>Un &lt;b&gt;texte&lt;\/b&gt; Shopify\.<\/p>/);
   assert.match(shop, /id="brand-about-title">Fermob à Bruxelles</, "sans titre saisi, celui du fichier reste");
   assert.doesNotMatch(shop, /nuancier-fermob/);
-  const { paragraphs } = require('../lib/services/brand-editorial');
+  const { paragraphs } = require('../lib/services/brand-editorial.ts');
   assert.deepEqual(paragraphs('Un.\nDeux.\n\n  Trois. \n'), ['Un. Deux.', 'Trois.']);
 });
 
 test('accueil : le H1 porte le lieu, toute l’année', () => {
   const home = fs.readFileSync(path.join(__dirname, '..', 'v3/index.html'), 'utf8');
   assert.match(home, /<h1 class="serif">[^]*?Mobilier et déco design à Bruxelles[^]*?<\/h1>/);
-  const routes = fs.readFileSync(path.join(__dirname, '..', 'routes/pages.js'), 'utf8');
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'routes/pages.ts'), 'utf8');
   assert.doesNotMatch(routes, /blackMonthHero\(\{ level: 'h1'/, 'la campagne ne prend plus le H1 de l’accueil');
 });
 
@@ -62,13 +62,18 @@ test('Black Month : terminée le 1er décembre au matin (prolongé au Cyber Mond
 });
 
 test('magasin : une seule source de données structurées pour l’accueil, le contact et Mikado Studio', () => {
-  const { renderPage } = require('../lib/render/layout');
-  for (const page of ['index.html', 'contact.html', 'studio.html']) {
+  const { renderPage } = require('../lib/render/layout.ts');
+  for (const page of ['index.html']) {
     const html = renderPage(page);
     assert.match(html, /"@type": "FurnitureStore"/, page);
     assert.match(html, /"streetAddress": "75 Rue du Doyenné"/, page);
     assert.match(html, /"opens": "10:30"/, page);
     assert.doesNotMatch(html, /STORE-JSONLD/, page);
   }
-  assert.match(renderPage('studio.html'), /"@type": "Service"[\s\S]*"name": "Mikado Studio"/);
+  assert.match(require('../lib/store.ts').storeJsonLd({ studio: true }), /"@type": "Service"[\s\S]*"name": "Mikado Studio"/);
+  // Contact et Mikado Studio sont servis par Next.js (décembre 2026) : même source (lib/store.ts) via src/site/legacy.ts.
+  const read = (...parts) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', ...parts), 'utf8');
+  assert.match(read('site', 'pages.ts'), /rel: 'contact\.html'[\s\S]*?storeJsonLd: 'store'/, 'contact : JSON-LD du magasin demandé');
+  assert.match(read('site', 'pages.ts'), /rel: 'studio\.html'[\s\S]*?storeJsonLd: 'studio'/, 'Mikado Studio : magasin et service');
+  assert.match(read('app', '(site)', 'layout.tsx'), /storeJsonLd\(page\.storeJsonLd\)/, 'pages Next.js : JSON-LD du magasin depuis lib/store.ts');
 });

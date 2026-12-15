@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const assets = require('../lib/assets');
+const assets = require('../lib/assets.ts');
 
 // Assets front hachés (ADR 0010) : version = hachage des sources, entrées découvertes dans le HTML,
 // réécriture des références au rendu. Ces tests ne dépendent pas d'un build.
@@ -19,8 +19,7 @@ test('la version est un hachage court des sources ; servie depuis le manifeste d
 });
 
 test('les sources front sont toutes embarquées dans la fonction Vercel (sinon le serveur calculerait une autre version)', () => {
-  const cfg = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
-  const globs = cfg.functions['api/index.js'].includeFiles.replace(/^\{|\}$/g, '').split(',');
+  const globs = JSON.parse(readFileSync(join(ROOT, 'next.function-files.json'), 'utf8')).include;
   const covered = (rel) => globs.some((g) => {
     const re = new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*') + '$');
     return re.test('v3/' + rel);
@@ -30,8 +29,9 @@ test('les sources front sont toutes embarquées dans la fonction Vercel (sinon l
 
 test('les entrées sont les modules et feuilles de style référencés par le HTML', () => {
   const { js, css } = assets.entries();
-  for (const p of ['/shell.mjs', '/main.js', '/family-page.js', '/pages/produits.js', '/pages/produit.js', '/nuancier-fermob.js']) assert.ok(js.includes(p), `${p} attendu`);
+  for (const p of ['/shell.mjs', '/main.js', '/family-page.js', '/pages/produits.js', '/pages/produit.js', '/pages/nuancier-fermob.js']) assert.ok(js.includes(p), `${p} attendu`);
   assert.ok(!js.includes('/product-card.mjs'), 'un module seulement importé par d’autres modules n’est pas une entrée (il est regroupé)');
+  assert.ok(!js.includes('/nuancier-fermob.js'), 'nuancier : regroupé dans le module de page');
   assert.deepEqual(css, ['/nuancier-fermob.css', '/pages/produits.css', '/styles.css']);
 });
 
@@ -51,7 +51,7 @@ test('rewriteAssets : src, import statique, import() et <link> réécrits ; le r
     '<link rel="stylesheet" href="https://use.typekit.net/gqc3ska.css" media="print" />',
     '<link rel="preload" as="font" href="/fonts/cormorant.woff2">',
     '<script type="module" src="/pages/produits.js"></script>',
-    '<script type="module">import { initShell } from "/shell.mjs"; import(\'/nuancier-fermob.js\'); initShell();</script>',
+    '<script type="module">import { initShell } from "/shell.mjs"; import(\'/pages/produit.js\'); initShell();</script>',
     '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>',
     '<script type="application/json" id="x">{"from":"/shell.mjs"}</script>',
     '<img src="/images/a.webp"><a href="/produits.html">x</a>',
@@ -60,7 +60,7 @@ test('rewriteAssets : src, import statique, import() et <link> réécrits ; le r
   assert.ok(out.includes(`href="/assets/styles.${v}.css"`));
   assert.ok(out.includes(`src="/assets/pages/produits.${v}.js"`));
   assert.ok(out.includes(`from "/assets/shell.${v}.js"`));
-  assert.ok(out.includes(`import('/assets/nuancier-fermob.${v}.js')`));
+  assert.ok(out.includes(`import('/assets/pages/produit.${v}.js')`));
   assert.ok(out.includes('href="https://use.typekit.net/gqc3ska.css"') && out.includes('href="/fonts/cormorant.woff2"') && out.includes('unpkg.com/leaflet'));
   assert.ok(out.includes('{"from":"/shell.mjs"}'), 'un JSON qui contient "from" n’est pas un import');
   assert.ok(out.includes('<img src="/images/a.webp"><a href="/produits.html">'));

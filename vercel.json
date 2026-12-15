@@ -1,15 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
+  "framework": "nextjs",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
   "crons": [{ "path": "/api/cron/catalog-index", "schedule": "*/10 * * * *" }],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "{build/**,data/**,docs/legal/**,templates/**,v3/*.html,v3/*.js,v3/*.mjs,v3/*.css,v3/*.json,v3/pages/**}",
-      "excludeFiles": "{dist/**,v3/images/**,v3/fonts/**}"
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",
@@ -49,11 +42,5 @@
     { "source": "/home", "destination": "/", "statusCode": 301 },
     { "source": "/v3/:path*", "destination": "/:path*", "statusCode": 301 },
     { "source": "/collections", "destination": "/marques.html", "statusCode": 302 }
-  ],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
   ]
 }

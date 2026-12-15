@@ -55,7 +55,7 @@ anciennes versions, dont un panier de 49 articles et un ancien de 60 : 10 190 pa
 - quantité entière de 1 à 99 sur chaque ligne ;
 - un article en promotion ne dépasse jamais son stock (`max`) ;
 - une ligne par variante ;
-- `normalizeItems` (`lib/delivery-estimate.js`), la validation de `POST /api/cart/create`, accepte le panier ;
+- `normalizeItems` (`lib/delivery-estimate.ts`), la validation de `POST /api/cart/create`, accepte le panier ;
 - le badge compte les articles ;
 - 50 lignes au plus (la borne du paiement) ; un ajout refusé parce que le panier est plein déclenche `cart:full`,
   qui ouvre le tiroir avec une explication.
@@ -68,7 +68,7 @@ anciennes versions, dont un panier de 49 articles et un ancien de 60 : 10 190 pa
   sélection ne le savaient pas : 2 lampes en promotion (stock 3), puis + et + donnent 4. Correction : la ligne garde
   `max` (stock posé par la fiche et par la carte, `data-max`) et toutes les écritures le respectent.
 - *Promotion reconnue sur de mauvaises balises.* La fiche cherchait `promo`, `promotion` ou `sale` ; le contrat
-  (`lib/promo-tags.js`) dit `promotion`, `alignement-concurrent`, `promo-marque-alignee`, `fin-de-serie-marque`.
+  (`lib/promo-tags.ts`) dit `promotion`, `alignement-concurrent`, `promo-marque-alignee`, `fin-de-serie-marque`.
   Une fin de série n'était donc pas plafonnée. Correction : `mapProduct` pose `promoTagged` avec la règle du contrat.
 - *Anciens paniers.* Deux lignes de la même variante restaient deux lignes (aperçu compté deux fois). `readCart` les fusionne.
 - *Panier de plus de 50 articles différents.* Le paiement le refusait sans explication. Le 51e ajout est refusé et
@@ -77,7 +77,7 @@ anciennes versions, dont un panier de 49 articles et un ancien de 60 : 10 190 pa
 **Empreinte (`cartKey`).** Pour 3 variantes et 3 quantités, deux paniers ont la même empreinte si et seulement si
 ils ont le même contenu, quel que soit l'ordre des lignes.
 
-**Délai et retrait (`lib/delivery-estimate.js`, `lib/lead-time.js`).** Paniers de 1 à 3 lignes (doublons compris)
+**Délai et retrait (`lib/delivery-estimate.ts`, `lib/lead-time.ts`).** Paniers de 1 à 3 lignes (doublons compris)
 sur 17 variantes (stock inconnu, 0, 1, 2 ; délai de marque en jours, en semaines, sur demande, métachamp en mois ;
 carte cadeau), hors fêtes et pendant l'allongement des fêtes. Règles :
 - « 2–3 jours » et « prêt sous 24 h » si et seulement si chaque article physique est en stock pour toute sa quantité ;

@@ -14,6 +14,7 @@ test('chaque page du manifeste existe, une seule fois, avec des champs valides',
   const seen = new Set();
   for (const p of manifest.pages) {
     if (p.generated) assert.equal(p.generated, 'legal', `${p.file} : générateur inconnu`);
+    else if (p.next) { assert.equal(p.next, true, `${p.file} : next vaut true`); assert.equal(p.ssr, false, `${p.file} : une page Next.js n'est pas servie par Express`); assert.ok(existsSync(join(ROOT, 'src', 'app', '(site)', p.file, 'page.tsx')), `${p.file} : page Next.js absente de src/app/(site)/`); }
     else assert.ok(existsSync(files(p)), `${p.file} n'existe pas`);
     assert.ok(!seen.has(p.file), `${p.file} en double`); seen.add(p.file);
     assert.ok(['page', 'template', 'stub'].includes(p.role), `${p.file} : role inconnu ${p.role}`);
@@ -34,7 +35,7 @@ test('toute page HTML de v3/ est déclarée dans le manifeste (ajouter la ligne 
 
 test('les pages et gabarits sont des fragments du layout unique (ADR 0012) ; les stubs restent des documents sans chrome', () => {
   for (const p of manifest.pages) {
-    if (p.generated) continue;                               // produite depuis sa source (ADR 0013), testée dans content-source.test
+    if (p.generated || p.next) continue;                     // produite depuis sa source (ADR 0013) ou par Next.js (src/app)
     const html = readFileSync(files(p), 'utf8');
     if (p.ssr || p.role === 'template') {
       assert.match(html, /^<!--page \{/, `${p.file} : pas d'en-tête <!--page {…}-->`);
@@ -45,7 +46,7 @@ test('les pages et gabarits sont des fragments du layout unique (ADR 0012) ; les
 });
 
 test('lib/config.js lit le manifeste : pages SSR, header solide, entrée active, alias', () => {
-  const { SSR_PAGES, isNonHero, activeForRel, resolveSsrRel } = require('../lib/config');
+  const { SSR_PAGES, isNonHero, activeForRel, resolveSsrRel } = require('../lib/config.ts');
   assert.deepEqual([...SSR_PAGES].sort(), manifest.pages.filter((p) => p.ssr).map((p) => p.file).sort());
   assert.equal(isNonHero('contact.html'), true);
   assert.equal(isNonHero('index.html'), false);
@@ -53,7 +54,7 @@ test('lib/config.js lit le manifeste : pages SSR, header solide, entrée active,
   assert.equal(activeForRel('marques.html'), 'Marques');
   assert.equal(activeForRel('family-page.html'), 'Mobilier');
   assert.equal(activeForRel('contact.html'), '');
-  assert.equal(resolveSsrRel('/about'), 'studio.html');
+  assert.equal(resolveSsrRel('/about'), null, 'alias d’une page Next.js : servi par src/proxy.ts');
   assert.equal(resolveSsrRel('/'), 'index.html');
   assert.equal(resolveSsrRel('/produit.html'), null);           // gabarit : route dédiée, pas la générique
   assert.equal(resolveSsrRel('/journal/x.html'), null, 'le journal est parti (410 par la route dédiée)');

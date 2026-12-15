@@ -1,7 +1,7 @@
 // Rangées de l'accueil : de vraies nouveautés, variées, sans doublon avec les recommandations.
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {pickNewArrivals,pickSelection}=require('../lib/home-rails');
+const {pickNewArrivals,pickSelection}=require('../lib/home-rails.ts');
 const p=(id,brand,extra={})=>({id,handle:id,brand,image:'/'+id+'.jpg',...extra});
 test('les nouveautés alternent les marques, de la plus récemment arrivée à la suivante',()=>{
  const items=[p('hk1','HKliving'),p('hk2','HKliving'),p('hk3','HKliving'),p('v1','Vitra'),p('v2','Vitra'),p('m1','Moustache')];

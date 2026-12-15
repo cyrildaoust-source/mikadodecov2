@@ -1,8 +1,8 @@
 process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {buildFilterProduct,filterCatalog,parseFilters,filterParams,colors,measure,slug}=require('../lib/catalog-filters');
-const {readChairCatalog}=require('../lib/chair-catalog');
+const {buildFilterProduct,filterCatalog,parseFilters,filterParams,colors,measure,slug}=require('../lib/catalog-filters.ts');
+const {readChairCatalog}=require('../lib/chair-catalog.ts');
 const field=(key,value)=>({namespace:'custom',key,type:'single_line_text_field',value});
 function chair(id, variants, extra={}) {
   const vs=variants.map((v,i)=>({id:`gid://shopify/ProductVariant/${id*100+i}`,price:500,available:true,qty:0,image:`https://cdn.shopify.com/${id}-${i}.jpg`,options:[{name:'Couleur',value:'Noir'}],...v}));

@@ -1,6 +1,6 @@
 ---
 name: verifier-panier
-description: Vérifie formellement le panier du site (aperçu des remises, quantités, plafond des promotions, délai et retrait annoncés) après une modification de v3/cart.mjs, du tiroir, de la page sélection, de lib/delivery-estimate.js ou de lib/lead-time.js. À lancer avant toute PR qui touche ces fichiers.
+description: Vérifie formellement le panier du site (aperçu des remises, quantités, plafond des promotions, délai et retrait annoncés) après une modification de v3/cart.mjs, du tiroir, de la page sélection, de lib/delivery-estimate.ts ou de lib/lead-time.ts. À lancer avant toute PR qui touche ces fichiers.
 ---
 
 # Vérifier le panier
@@ -27,11 +27,11 @@ Couverture, confirmée au commit `2ce2d89` :
 | `v3/pages/selection.js` | `render`, `schedulePreview`, saisie de quantité, boutons + et − | Apercu.tla, panier.check.mjs |
 | `v3/pages/produit.js` | ajout (`max`), `isPromo` | panier.check.mjs (geste « fiche ») |
 | `v3/product-card.mjs`, `v3/product-grid.mjs` | `data-max` | panier.check.mjs (geste « carte »), tests/panier-promotion.test.mjs |
-| `lib/catalog-filters.js` | `variantPresentation` (`cartMax`) | tests/panier-promotion.test.mjs |
-| `lib/delivery-estimate.js` | `normalizeItems`, `estimateDelivery` | panier.check.mjs |
-| `lib/lead-time.js` | `leadTimeFor`, `parse`, `longest`, `pickupFor`, `longestPickup` | panier.check.mjs |
+| `lib/catalog-filters.ts` | `variantPresentation` (`cartMax`) | tests/panier-promotion.test.mjs |
+| `lib/delivery-estimate.ts` | `normalizeItems`, `estimateDelivery` | panier.check.mjs |
+| `lib/lead-time.ts` | `leadTimeFor`, `parse`, `longest`, `pickupFor`, `longestPickup` | panier.check.mjs |
 
-Pour voir si le code couvert a changé depuis : `git diff 2ce2d89 -- v3/cart.mjs v3/cart-drawer.mjs v3/pages/selection.js v3/pages/produit.js v3/product-card.mjs v3/product-grid.mjs lib/catalog-filters.js lib/delivery-estimate.js lib/lead-time.js`.
+Pour voir si le code couvert a changé depuis : `git diff 2ce2d89 -- v3/cart.mjs v3/cart-drawer.mjs v3/pages/selection.js v3/pages/produit.js v3/product-card.mjs v3/product-grid.mjs lib/catalog-filters.ts lib/delivery-estimate.ts lib/lead-time.ts`.
 Un changement de `data/lead-times.json` (marges, fêtes) est couvert sans rien modifier : relancer suffit.
 
 ## Lancer

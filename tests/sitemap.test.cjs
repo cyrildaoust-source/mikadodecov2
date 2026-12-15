@@ -28,7 +28,7 @@ before(async () => {
     }
     throw new Error('Requête Shopify inattendue dans le sitemap');
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -50,7 +50,7 @@ test('le sitemap couvre toutes les pages produit avec une requête légère', as
 });
 
 test('sitemap-pages : la liste et les priorités viennent du manifeste ; une page `index: false` en est absente', async () => {
-  const { SITEMAP_PAGES } = require('../lib/config');
+  const { SITEMAP_PAGES } = require('../lib/config.ts');
   const response = await realFetch(base + '/sitemap-pages.xml');
   const xml = await response.text();
   assert.equal(response.status, 200);

@@ -42,7 +42,8 @@ for (const p of PAGES) {
     const u = new URL(r.url()); if (u.origin !== BASE || u.pathname.startsWith('/_vercel/')) return;
     if (r.status() >= 400) failed.push(`${r.status()} ${u.pathname}`);
     if (u.pathname.startsWith('/assets/')) { assets++; if (/immutable/.test(r.headers()['cache-control'] || '')) immutable++; }
-    else if (/\.(m?js|css)$/.test(u.pathname)) raw.add(u.pathname);
+    // Les bundles de Next.js (/_next/static, hachés et immuables) ne sont pas des sources de v3/.
+    else if (!u.pathname.startsWith('/_next/') && /\.(m?js|css)$/.test(u.pathname)) raw.add(u.pathname);
   });
   page.on('requestfailed', (r) => { const u = new URL(r.url()); if (u.origin === BASE && !u.pathname.startsWith('/_vercel/')) failed.push('échec ' + u.pathname); });
   try {

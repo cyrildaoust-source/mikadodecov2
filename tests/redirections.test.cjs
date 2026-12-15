@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { CACHE_CONTROL, SCHEMA, lookupRedirect, redirectTarget, redirectionStats } = require('../lib/redirections');
+const { CACHE_CONTROL, SCHEMA, lookupRedirect, redirectTarget, redirectionStats } = require('../lib/redirections.ts');
 
 // Table des redirections des anciennes fiches (ADR 0014) : chargée depuis data/redirections.json
 // (livrée par l'importateur), appliquée par /produit.html?handle= et /products/<handle> SEULEMENT
@@ -40,7 +40,7 @@ before(async () => {
     }
     return Response.json({ data: {} });   // menu, marques, promotions… : rien, le chrome a ses replis
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

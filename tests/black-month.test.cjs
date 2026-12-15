@@ -1,7 +1,7 @@
 // Black Month (lib/black-month.js) : règles de prix de l'instance promotions (9 novembre 2026) et extinction automatique.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const bm = require('../lib/black-month');
+const bm = require('../lib/black-month.ts');
 const at = iso => Date.parse(iso);
 
 test('Black Month : visible du 9 au 30 novembre (Cyber Monday), éteint le 1er décembre au matin, compte à rebours à Bruxelles', () => {
@@ -18,10 +18,10 @@ test('Black Month : la date de fin affichée vient de lastDay, nulle part écrit
   const fs = require('node:fs'), path = require('node:path');
   assert.equal(bm.lastDayShort, '30/11');
   assert.equal(bm.lastDayLong, '30 novembre');
-  const render = require('../lib/render/black-month');
+  const render = require('../lib/render/black-month.ts');
   const html = [render.announceHTML?.(), render.heroHTML?.()].filter(Boolean).join(' ');
   assert.match(html, /30(\/11|&nbsp;novembre)/);
-  for (const f of ['lib/render/black-month.js', 'routes/pages.js']) {
+  for (const f of ['lib/render/black-month.ts', 'routes/pages.ts']) {
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /\b2[89](\/11|&nbsp;novembre| novembre)/, f);
   }
 });
@@ -70,7 +70,8 @@ test('Black Month : la lecture précalculée par le cron redonne les mêmes piè
 
 test('barre d’annonce : le code BLACK10 apparaît dès le 20 novembre, en clair, avec une version courte', () => {
   const clock = process.env.MIKADO_CLOCK;
-  const render = () => { delete require.cache[require.resolve('../lib/render/black-month')]; return require('../lib/render/black-month').announceHTML(); };
+  // L'horloge est lue à chaque appel (codeActive) : pas besoin de recharger le module.
+  const render = () => require('../lib/render/black-month.ts').announceHTML();
   try {
     process.env.MIKADO_CLOCK = '2026-11-19T12:00:00+01:00';
     assert.doesNotMatch(render(), /BLACK10/);

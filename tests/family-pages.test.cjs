@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { families, seatingIcons, nextPageUrl, renderFamilyPage } = require('../lib/family-pages');
+const { families, seatingIcons, nextPageUrl, renderFamilyPage } = require('../lib/family-pages.ts');
 const template = fs.readFileSync(path.join(__dirname, '../templates/family-page.html'), 'utf8');
 const realFetch = global.fetch;
 const requests = [];
@@ -92,7 +92,7 @@ before(async () => {
       products: { edges: ids.map(id => ({ cursor: 'edge:' + id, node: { ...product(id), ...(id % 11 === 0 ? { vendor: '&Tradition' } : {}), tags: isTables && id <= 3 ? ['exterieur'] : [] } })), pageInfo: { hasNextPage, endCursor: isTables ? 'edge:' + ids.at(-1) : variables.after ? 'end' : nextCursor } },
     } } });
   };
-  const app = require('../server');
+  const app = require('../server.ts').default;
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -129,7 +129,7 @@ test('a failed icon leaves the remaining curation and catalogue available withou
 });
 
 test('Mobilier renders the family composition with real photos and one complete product grid', async () => {
-  const { landing } = require('../lib/catalog-landing');
+  const { landing } = require('../lib/catalog-landing.ts');
   allowCatalogueQuery = true;
   try {
     for (const route of ['/produits.html', '/produits.html?cats=chaises', '/produits.html?sort=asc&page=2']) {
@@ -171,7 +171,7 @@ test('Mobilier renders the family composition with real photos and one complete 
 });
 
 test('Mobilier discovery uses valid subcategories and distinct editorial images', () => {
-  const { landing } = require('../lib/catalog-landing');
+  const { landing } = require('../lib/catalog-landing.ts');
   const nav = require('../v3/navigation-data.json');
   assert.equal(landing.icons.handles.length, 4);
   assert.equal(new Set(landing.icons.handles).size, 4);
@@ -293,11 +293,14 @@ test('all active brands filter the generic catalogue from the first HTML respons
 test('brand names stay readable and retired directories return to their family', async () => {
   const tradition = await page('/collections/sieges?brand=tradition');
   assert.match(tradition.html, /Assises · &amp;Tradition/);
+  // /marques.html est servie par Next.js : src/proxy.ts applique cette règle (302).
+  const { marquesRedirect } = require('../src/site/redirects.ts');
   for (const handle of [...Object.keys(families), 'sieges', 'outdoor']) {
-    const response = await realFetch(base + '/marques.html?collection=' + handle, { redirect: 'manual' });
-    assert.equal(response.status, 302);
-    assert.equal(response.headers.get('location'), '/collections/' + handle);
+    assert.equal(marquesRedirect('/marques.html', new URLSearchParams({ collection: handle })), '/collections/' + handle);
   }
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('collection=../x')), '/marques.html');
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('collection=a&collection=b')), '/marques.html');
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('')), null);
   const legacy = await realFetch(base + '/produits.html?coll=sieges&brand=hay', { redirect: 'manual' });
   assert.equal(legacy.headers.get('location'), '/collections/sieges?brand=hay');
 });
@@ -376,7 +379,7 @@ test('brand pagination fills sparse lots, keeps table policy and transmits mater
 });
 
 test('brand intersection never skips matching products and rejects broken continuations', async () => {
-  const { brandCollectionPage } = require('../lib/collection-brand');
+  const { brandCollectionPage } = require('../lib/collection-brand.ts');
   const products = Array.from({ length: 90 }, (_, index) => ({ handle: 'p' + index, brand: index < 12 || index % 2 ? 'HAY' : 'Artek' }));
   const fetchPage = async (first, after) => {
     const start = Number(after || 0);
@@ -394,7 +397,7 @@ test('brand intersection never skips matching products and rejects broken contin
 });
 
 test('family brand selections include child-only products once across every cursor', async () => {
-  const { brandCollectionPage } = require('../lib/collection-brand');
+  const { brandCollectionPage } = require('../lib/collection-brand.ts');
   const shared = { handle: 'shared', brand: 'HAY', collections: ['luminaires', 'lampes-de-table'] };
   const childOnly = { handle: 'child', brand: 'HAY', collections: ['lampes-de-table', 'lampes-de-bureau'] };
   const sourceItems = {
@@ -481,7 +484,7 @@ test('icon curation excludes only the rejected AAC 26 and requires an editorial 
 });
 
 test('curated collection hero agrees across bootstrap, social preview and no-JS fallback', async () => {
-  const { collectionHero } = require('../lib/editorial-media');
+  const { collectionHero } = require('../lib/editorial-media.ts');
   const expected = collectionHero('verres-carafes');
   const { html } = await page('/collections/verres-carafes');
   const initial = JSON.parse(html.match(/id="collection-hero-initial">([\s\S]*?)<\/script>/)[1]);
@@ -495,7 +498,7 @@ test('curated collection hero agrees across bootstrap, social preview and no-JS 
 });
 
 test('qualified brand hero agrees across bootstrap, social preview and no-JS fallback', async () => {
-  const { brandHero } = require('../lib/editorial-media');
+  const { brandHero } = require('../lib/editorial-media.ts');
   const expected = brandHero('moustache');
   const { response, html } = await page('/collections/moustache');
   assert.equal(response.status, 200);
@@ -509,7 +512,7 @@ test('qualified brand hero agrees across bootstrap, social preview and no-JS fal
 });
 
 test('editorial curation has distinct photographs, safe focal points and known sources', () => {
-  const { collectionHeroes, collectionHero, photoStyle, injectCollectionHero } = require('../lib/editorial-media');
+  const { collectionHeroes, collectionHero, photoStyle, injectCollectionHero } = require('../lib/editorial-media.ts');
   const imageKey = image => new URL(image, 'https://www.mikadodeco.be').pathname;
   assert.equal(Object.keys(collectionHeroes).length, 43);   // 41 collections + Idées cadeaux (ADR 0016) + Promotions (ADR 0018)
   assert.equal(new Set(Object.values(collectionHeroes).map(photo => imageKey(photo.image))).size, 43);

@@ -2,8 +2,8 @@
 // Audit hors ligne du même catalogue mappé que /api/products. Aucune écriture Shopify.
 const fs=require('node:fs');
 const path=require('node:path');
-const {buildFilterProduct}=require('../lib/catalog-filters');
-const {prepareSearchProduct,searchCatalog,familyMatches}=require('../lib/search-catalog');
+const {buildFilterProduct}=require('../lib/catalog-filters.ts');
+const {prepareSearchProduct,searchCatalog,familyMatches}=require('../lib/search-catalog.ts');
 const batch=require('../data/catalog-enrichment/fermob-tables.json');
 function prepare(card,preview=false) {
   const raw={tags:card.tags,filterMetafields:['material','dimensions','usage'].map(key=>({namespace:'custom',key,value:card[key]||''})),variants:{edges:card.variants.map(v=>({node:{selectedOptions:v.options}}))}};

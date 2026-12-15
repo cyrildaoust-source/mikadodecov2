@@ -297,3 +297,9 @@
 
 /* Le titre de page respire sous l'en-tête fixe. */
 main.page > h1 { margin-top: clamp(20px, 3vw, 32px); }
+
+/* Bas de page : vers les pièces Fermob (styles sortis du HTML, décembre 2026). */
+.nf-more { text-align: center; }
+.nf-more__title { font-size: clamp(26px, 2.6vw, 38px); margin-bottom: 18px; }
+.nf-more__text { color: var(--muted); margin-bottom: 22px; }
+.nf-more__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

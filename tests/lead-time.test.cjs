@@ -1,7 +1,7 @@
 process.env.MIKADO_CLOCK = '2026-11-15T12:00:00+01:00';   // hors allongement des fêtes (data/lead-times.json holidayExtra) : délais de référence
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { ON_REQUEST, defaultLabel, label, leadTimeFor, longest, parse } = require('../lib/lead-time');
+const { ON_REQUEST, defaultLabel, label, leadTimeFor, longest, parse } = require('../lib/lead-time.ts');
 
 // Délais sur commande (ADR 0015) : une table de règles par marque, appliquée automatiquement.
 test('la table est chargée : défaut 3–4 semaines, libellés en tiret demi-cadratin', () => {
@@ -79,7 +79,7 @@ test('les jours ouvrés comptent dans l’envoi groupé', () => {
 });
 
 test('retrait en boutique : le stock décide, sinon le même délai que la livraison, « confirmé après commande » sur demande (Cyril, 17 oct.)', () => {
-  const { pickupFor, longestPickup, PICKUP_READY, PICKUP_TBC } = require('../lib/lead-time');
+  const { pickupFor, longestPickup, PICKUP_READY, PICKUP_TBC } = require('../lib/lead-time.ts');
   const lt = (opts) => leadTimeFor(opts);
   assert.equal(pickupFor({ inStock: true, leadTime: lt({ vendor: 'HKliving', leadTime: '6-10 semaines' }) }).label, PICKUP_READY);
   assert.equal(pickupFor({ inStock: false, leadTime: lt({ vendor: 'HKliving', leadTime: '6-10 semaines' }) }).label, 'Retrait en boutique : 6–11 semaines', 'le même délai que la livraison');
@@ -94,7 +94,7 @@ test('retrait en boutique : le stock décide, sinon le même délai que la livra
 });
 
 test('fêtes 2026 : +10 jours ouvrés sur les articles à commander entre le 03/12 et le 07/01, puis retour automatique', () => {
-  const { leadTimeFor, holidayExtra } = require('../lib/lead-time');
+  const { leadTimeFor, holidayExtra } = require('../lib/lead-time.ts');
   const during = Date.parse('2026-12-15T12:00:00+01:00');
   const after = Date.parse('2027-01-07T00:00:00+01:00');
   assert.deepEqual(holidayExtra(during), [10, 10]);
@@ -109,7 +109,7 @@ test('fêtes 2026 : +10 jours ouvrés sur les articles à commander entre le 03/
 });
 
 test('l\'index du catalogue ne garde jamais un délai figé : il est recalculé à la lecture', () => {
-  const { packIndex, unpackIndex } = require('../lib/catalog-index');
+  const { packIndex, unpackIndex } = require('../lib/catalog-index.ts');
   const card = { id: 'p1', handle: 'h', brand: 'HKliving', collections: [], tags: [], leadTime: '', leadTimeLabel: 'figé', longDelay: true, images: [], variants: [] };
   const packed = packIndex({ version: 1, builtAt: 0, members: {}, products: [{ card, variants: [] }] });
   const prev = process.env.MIKADO_CLOCK;

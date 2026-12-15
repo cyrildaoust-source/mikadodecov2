@@ -1,32 +1,56 @@
-/* rendez-vous.html · script de page (ex-inline, sorti dans ce fichier en octobre 2026 : cache navigateur,
-   syntaxe vérifiée par npm run check, prêt pour une CSP sans 'unsafe-inline').
-   Comportement identique : un module inline s'exécute lui aussi après l'analyse du document. */
+/* rendez-vous.html · module de page. Le formulaire est un composant React (src/site/rendez-vous/,
+   page Next.js depuis décembre 2026) ; ce module garde le chrome, pose la carte Leaflet (ex-script
+   inline de la page, Leaflet chargé juste avant) et relaie la mesure du formulaire à tracking.mjs. */
 import { initShell } from "/shell.mjs";
 import { track } from "/tracking.mjs";
 initShell({ active: "", hero: true });
 
-const form = document.querySelector("[data-rdv-form]");
-const errEl = form.querySelector("[data-error]");
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-const fail = (m) => { errEl.textContent = m; errEl.style.display = "block"; };
-
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  errEl.style.display = "none";
-  const f = Object.fromEntries(new FormData(form).entries());
-  if (!f.name?.trim()) return fail("Indiquez votre nom.");
-  if (!isEmail(f.email || "")) return fail("Indiquez un e-mail valide.");
-  const btn = form.querySelector("[data-submit]");
-  btn.disabled = true; btn.textContent = "Envoi…";
-  const message = `Demande de rendez-vous showroom.\nDate souhaitée: ${f.date || "à convenir"} · ${f.slot}\n${f.projet_msg || ""}`.trim();
-  try {
-    const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: f.name, email: f.email, telephone: f.telephone, projet: "Prise de rendez-vous showroom", message, source: "v3-rendez-vous" }) });
-    if (res.status === 429) throw new Error("rate_limit");
-    const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error || "server");
-    document.querySelector("[data-form-wrap]").style.display = "none";
-    document.querySelector("[data-success]").style.display = "block";
-    track("generate_lead", { form: "rendez-vous" });
-  } catch (e2) { fail(e2.message === "rate_limit" ? "Trop de tentatives. Patientez quelques minutes avant de réessayer." : "L'envoi a échoué. Réessayez ou écrivez à shop@mikadodeco.be."); btn.disabled = false; btn.textContent = "Demander ce rendez-vous"; console.warn(e2); }
+document.addEventListener("mikado:track", (event) => {
+  const detail = event instanceof CustomEvent ? event.detail : null;
+  if (detail && detail.name === "generate_lead") track(detail.name, detail.data);
 });
+
+// Carte Leaflet + tuiles OpenStreetMap, teintée dans styles.css.
+function showMap() {
+  const el = document.getElementById("mikado-map");
+  const L = window.L;
+  if (!el || !L) return;
+  const LAT = 50.8030627, LNG = 4.3403107;
+
+  const map = L.map(el, {
+    center: [LAT, LNG],
+    zoom: 16,
+    zoomControl: false,
+    scrollWheelZoom: false,          // jamais de capture du défilement de la page
+    dragging: !L.Browser.mobile,     // sur téléphone, un doigt fait défiler la page (audit mobile du 21 octobre 2026)
+    tap: false,
+    attributionControl: true,
+  });
+  L.control.zoom({ position: "topright", zoomInTitle: "Zoom avant", zoomOutTitle: "Zoom arrière" }).addTo(map);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');   // sans l'infobulle anglaise de Leaflet
+
+  // Les tuiles CARTO exigent désormais une clé : OpenStreetMap, sans clé, avec attribution.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+
+  const pin = L.divIcon({
+    className: "mikado-pin",
+    html:
+      '<svg class="mikado-pin__svg" viewBox="0 0 24 32" aria-hidden="true">' +
+      '<path d="M12 0C5.37 0 0 5.37 0 12c0 8.4 12 20 12 20s12-11.6 12-20C24 5.37 18.63 0 12 0z"/>' +
+      '<circle cx="12" cy="12" r="4.4"/></svg>' +
+      '<span class="mikado-pin__ring" aria-hidden="true"></span>',
+    iconSize: [34, 42],
+    iconAnchor: [17, 40],
+  });
+  L.marker([LAT, LNG], { icon: pin, title: "Mikado Deco, 75 Rue du Doyenné", keyboard: false }).addTo(map);
+
+  // Le zoom à la molette seulement quand la carte a le focus.
+  map.on("focus", () => { map.scrollWheelZoom.enable(); });
+  map.on("blur", () => { map.scrollWheelZoom.disable(); });
+
+  setTimeout(() => { map.invalidateSize(); }, 200);
+}
+showMap();

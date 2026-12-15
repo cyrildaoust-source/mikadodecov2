@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validGtin, productJsonLd } = require('../lib/product-jsonld');
+const { validGtin, productJsonLd } = require('../lib/product-jsonld.ts');
 
 test('GTIN is published only with a valid check digit', () => {
   assert.equal(validGtin('5710441451938'), '5710441451938');
@@ -34,7 +34,7 @@ test('Without a resolved variant, the offer falls back to the product price and 
 
 // Fiche de marchand complète (plan SEO, A10) : livraison et retour déclarés sur chaque offre, depuis data/offer-policy.json (CGV).
 test('chaque offre porte les conditions de livraison et de retour des CGV, identiques pour toutes les fiches', () => {
-  const { productJsonLd, shippingDetails, merchantReturnPolicy } = require('../lib/product-jsonld');
+  const { productJsonLd, shippingDetails, merchantReturnPolicy } = require('../lib/product-jsonld.ts');
   const policy = require('../data/offer-policy.json');
   const ld = productJsonLd({ name: 'Chaise', priceMin: 100, inStock: true, available: true }, null, { url: 'https://www.mikadodeco.be/produit.html?handle=chaise', seller: 'Mikado Deco' });
   assert.deepEqual(ld.offers.shippingDetails, { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: 50, currency: 'EUR' }, shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'BE' } });

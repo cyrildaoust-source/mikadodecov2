@@ -1,6 +1,6 @@
 # CI — Mikado Deco
-# Sur chaque pull request et sur main : syntaxe (npm run check) puis la suite de
-# tests sans navigateur (npm test, ≈ 15 s). Les tests Playwright vivent dans
+# Sur chaque pull request et sur main : syntaxe (npm run check), types TypeScript
+# (npm run typecheck) puis la suite de tests sans navigateur (npm test, ≈ 15 s). Les tests Playwright vivent dans
 # tests/e2e/ et ne tournent pas ici (npm run test:e2e, en local).
 # Pour que ce statut bloque le merge, activer la protection de branche sur main
 # (Settings → Branches → Require status checks → « Syntaxe et tests »).
@@ -32,5 +32,7 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - name: Syntaxe JS et JSON
         run: npm run check
+      - name: Types TypeScript
+        run: npm run typecheck
       - name: Tests
         run: npm test

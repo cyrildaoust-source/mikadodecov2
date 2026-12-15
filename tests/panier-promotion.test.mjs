@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { productCardHTML } from '../v3/product-card.mjs';
 const require = createRequire(import.meta.url);
-const { variantPresentation } = require('../lib/catalog-filters.js');
+const { variantPresentation } = require('../lib/catalog-filters.ts');
 
 const card = (tags) => ({ brand: 'HAY', collections: [], tags, leadTime: '', image: '', images: [], variants: [] });
 const variant = { id: 'gid://shopify/ProductVariant/1', price: 50, compareAtPrice: 80, available: true, qty: 3, image: '' };

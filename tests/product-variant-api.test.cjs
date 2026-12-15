@@ -19,7 +19,7 @@ before(async()=>{
   assert.match(query,/query GetProduct\(/);
   return Response.json({data:{product}});
  };
- server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+ server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 test('API selection, selected price and cover agree without reordering variants',async()=>{

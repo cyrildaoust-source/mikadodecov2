@@ -3,7 +3,7 @@
 // variables SHOPIFY_STORE_URL et SHOPIFY_ADMIN_API_KEY ; aucune mutation n'est
 // définie dans ce fichier.
 
-import recommendations from '../lib/product-recommendations.js';
+import recommendations from '../lib/product-recommendations.ts';
 const { selectRangeCollections, functionalCompanion, sameRange, sameUniverse, role, sceneBucket, isOutdoor } = recommendations;
 import { writeFileSync } from 'node:fs';
 

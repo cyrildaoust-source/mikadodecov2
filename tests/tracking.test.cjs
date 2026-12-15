@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 test('mesure : sans identifiant ni préversion, aucun bandeau ni balise ; la préversion montre le bandeau sans balise', () => {
-  const { trackingConfig } = require('../lib/tracking');
+  const { trackingConfig } = require('../lib/tracking.ts');
   assert.equal(trackingConfig({}).enabled, false);
   const demo = trackingConfig({ VERCEL_ENV: 'preview' });
   assert.equal(demo.enabled, true); assert.equal(demo.demo, true);
@@ -11,7 +11,7 @@ test('mesure : sans identifiant ni préversion, aucun bandeau ni balise ; la pr�
 });
 
 test('UTM : seulement les 5 champs connus, nettoyés, transmis au panier', () => {
-  const { cleanUtm } = require('../routes/cart');
+  const { cleanUtm } = require('../routes/cart.ts');
   assert.deepEqual(cleanUtm({ utm_source: 'google', utm_campaign: 'test-decembre-2026', gclid: 'x', utm_medium: '<script>' }),
     { utm_source: 'google', utm_medium: 'script', utm_campaign: 'test-decembre-2026' });
   assert.deepEqual(cleanUtm(null), {});
@@ -19,7 +19,7 @@ test('UTM : seulement les 5 champs connus, nettoyés, transmis au panier', () =>
 });
 
 test('API Conversions Meta : événements connus, adresse du site, données bornées, aucun champ de formulaire', () => {
-  const { buildEvent } = require('../routes/track');
+  const { buildEvent } = require('../routes/track.ts');
   const req = { headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8', 'user-agent': 'UA', cookie: '_fbp=fb.1.1.2; other=1' } };
   const ev = buildEvent(req, { event: 'AddToCart', event_id: 'abc', url: 'https://www.mikadodeco.be/produit.html?handle=x', custom_data: { value: '199.999', content_ids: ['1'], email: 'a@b.c' } }, 1_700_000_000_000);
   assert.equal(ev.event_name, 'AddToCart'); assert.equal(ev.event_id, 'abc'); assert.equal(ev.event_time, 1_700_000_000);

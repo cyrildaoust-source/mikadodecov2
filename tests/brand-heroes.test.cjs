@@ -8,7 +8,7 @@ const {
   brandHero,
   brandHeroManifest,
   injectCollectionHero,
-} = require('../lib/editorial-media');
+} = require('../lib/editorial-media.ts');
 
 const root = path.join(__dirname, '..');
 const activeHandles = [

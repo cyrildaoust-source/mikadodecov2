@@ -7,7 +7,7 @@ before(()=>{
   global.fetch=async()=>{calls++;const next=script.shift();if(next instanceof Error)throw next;return next;};
 });
 after(()=>{global.fetch=realFetch;});
-const {shopifyFetch}=require('../lib/shopify/client');
+const {shopifyFetch}=require('../lib/shopify/client.ts');
 const ok=data=>Response.json({data});
 test('une lecture est réessayée après une coupure réseau, un 5xx ou une limitation',async()=>{
   calls=0;script=[new TypeError('fetch failed'),new Response('busy',{status:503}),ok({shop:{name:'Mikado'}})];

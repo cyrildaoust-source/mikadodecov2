@@ -23,7 +23,7 @@ before(async()=>{
   }
   return Response.json({data:{}});
  };
- server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+ server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 beforeEach(()=>{calls=[];resend=200;process.env.SHOPIFY_ADMIN_TOKEN='admin-token';process.env.RESEND_API_KEY='resend';delete process.env.SHOPIFY_ADMIN_CLIENT_ID;delete process.env.SHOPIFY_ADMIN_CLIENT_SECRET;});
@@ -110,7 +110,7 @@ test('un jeton fixe révoqué n’empêche plus l’inscription : les identifian
 });
 
 test('/api/health sonde l’application Admin de la newsletter, par mode, sans écriture',async()=>{
- const {resetStatusCache}=require('../lib/newsletter');
+ const {resetStatusCache}=require('../lib/newsletter.ts');
  resetStatusCache();
  admin=query=>/shop/.test(query)?Response.json({data:{shop:{name:'Mikado'}}}):Response.json({data:{}});
  const r=await realFetch(base+'/api/health');

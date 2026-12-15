@@ -21,7 +21,7 @@ before(async () => {
     if (/product\(handle:/.test(query)) return Response.json({ data: { product: null } });
     return Response.json({ data: {} });          // tout le reste : forme inattendue → la route échoue
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -55,7 +55,7 @@ test('/api/build : no-store (déjà le cas, inchangé)', async () => {
 });
 
 test('/api/revalidate vide tout le cache mémoire, y compris brands:active et les fiches (audit du 20 octobre 2026)', async () => {
-  const cache = require('../lib/cache');
+  const cache = require('../lib/cache.ts');
   process.env.REVALIDATE_TOKEN = 'jeton-de-test';
   try {
     cache.setEntry('brands:active', { data: [{ name: 'X' }], expiry: Date.now() + 60_000 });

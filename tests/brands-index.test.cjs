@@ -15,18 +15,17 @@ before(async()=>{
   if(/query GetVendors\(/.test(query))return Response.json({data:{products:{edges:vendors.map(vendor=>({node:{vendor}})),pageInfo:{hasNextPage:false,endCursor:null}}}});
   return Response.json({data:{}});
  };
- server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+ server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 
-const gridOf=html=>html.match(/<div class="brandgrid"[^>]*>[\s\S]*?\n\s*<\/div>\s*<\/section>/)[0];
-
 test('the Marques page is complete before JavaScript and uses the shared brand card',async()=>{
- const html=await(await realFetch(base+'/marques.html',{headers:{Accept:'text/html'}})).text();
- const grid=gridOf(html);
- assert.match(grid,/^<div class="brandgrid" data-brandgrid data-ssr="1">/);
+ // Page servie par Next.js (src/site/marques/MarquesContent.tsx) : la grille vient de brandsIndex.
+ const {brandsIndex}=require('../lib/render/pages.ts');
+ const index=await brandsIndex();
+ assert.equal(index.count,3);
+ const grid=index.cards;
  assert.doesNotMatch(grid,/pcard__skel/);
- assert.match(html,/data-brand-count>3 marques</);
  assert.doesNotMatch(grid,/mikado-deco|Mikado Deco/,'le magasin n’est pas une marque (carte cadeau, Cyril 20/10/2026)');
  const cards=grid.match(/<a class="brandcard"[\s\S]*?<\/a>/g);
  assert.equal(cards.length,3);
@@ -45,7 +44,7 @@ test('the Marques page is complete before JavaScript and uses the shared brand c
 });
 
 test('page de marque : les outils du registre (nuancier Fermob) apparaissent sous le titre, rien pour les autres marques',async()=>{
- const { brandBanner, navigationReady } = require('../lib/render/navigation');
+ const { brandBanner, navigationReady } = require('../lib/render/navigation.ts');
  await navigationReady;
  const hero='<section class="subhero"><div class="subhero__in"><h1 data-plp-title data-context>Fermob</h1><p data-plp-sub>Mobilier de design.</p></div></section>';
  const fermob=brandBanner(hero,'fermob');

@@ -15,7 +15,7 @@ before(async () => {
     if (mode === 'broken') return Response.json({ errors: [{ message: 'Variable $lines of type [CartLineInput!]! was provided invalid value' }] });
     return Response.json({ data: { cartCreate: { cart: { checkoutUrl: 'https://throttle.test/c', cost: { subtotalAmount: { amount: '10' }, totalAmount: { amount: '10' } }, discountAllocations: [], lines: { edges: [] } }, userErrors: [] } } });
   };
-  server = require('../server').listen(0, '127.0.0.1');
+  server = require('../server.ts').default.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

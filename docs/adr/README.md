@@ -23,5 +23,6 @@ Une décision structurante = un fichier court (contexte, décision, conséquence
 | [0017](0017-popup-newsletter.md) | Popup newsletter discrète (règles d'ouverture, réglages dans `data/newsletter.json`), origine de l'inscription en tag, repli d'identifiants Admin et sonde dans `/api/health` | accepté |
 | [0018](0018-page-promotions-filtrable.md) | Page Promotions filtrable depuis l'index (prix réduit ou tag `promotion` + remises automatiques), mêmes filtres que les autres listes, repli sur l'ancienne page | accepté |
 | [0019](0019-retrait-en-boutique-selon-le-stock.md) | Retrait en boutique : « prêt sous 24 h » seulement en stock, sinon le délai de la marque jusqu'à la boutique (`custom.lead_time`, sans marge) ou « délai confirmé après commande » ; fiche et panier | accepté |
+| [0020](0020-migration-nextjs.md) | Migration vers TypeScript, Next.js et React page par page : Express en repli pour toute URL non migrée, mêmes CSP, chrome et markdown agents ; contact en React | accepté, étape 1 faite |
 
 Le plan d'ensemble et son état : [`../ARCHI-critique-et-plan-2026-10-06.md`](../ARCHI-critique-et-plan-2026-10-06.md).

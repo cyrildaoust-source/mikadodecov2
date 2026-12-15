@@ -41,7 +41,7 @@ before(async()=>{
     if(/query GetCollections\(/.test(query))return Response.json({data:{collections:{edges:[{node:{id:'gid://shopify/Collection/9',handle:'vases',title:'Vases',description:'Vases design chez Mikado Deco.',products:{edges:[{node:{id:'x'}}]}}}],pageInfo:{hasNextPage:false,endCursor:null}}}});
     return Response.json({data:{products:{edges:[],pageInfo:{hasNextPage:false,endCursor:null}},collection:null}});
   };
-  server=require('../server').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+  server=require('../server.ts').default.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 const seed=html=>JSON.parse(html.match(/id="chair-catalog-initial">([\s\S]*?)<\/script>/)[1]);
@@ -119,7 +119,7 @@ test('sous-catégories, tables et Canapés lisent le même index',async()=>{
 });
 
 test('l’index est servi au CDN en parties compressées, sans paramètre, puis recollé à l’identique',async()=>{
-  const {unpackIndex,PARTS}=require('../lib/catalog-index');
+  const {unpackIndex,PARTS}=require('../lib/catalog-index.ts');
   const reads=indexReads;
   const texts=[];
   for(const part of ['membres',...Array.from({length:PARTS},(_,i)=>String(i))]){
@@ -179,12 +179,14 @@ test('« Les icônes » des familles sont calculées par le serveur : aucune rel
 
 test('le nuancier Fermob arrive complet : première couleur ouverte, couleurs dans la page',async()=>{
   const colors=require('../v3/nuancier-fermob.data.json');
-  const {html}=await page('/nuancier-fermob.html');
-  assert.match(html,/<div id="nf-root" class="nf-root" data-ssr="[a-z0-9-]+">/);
-  assert.equal((html.match(/class="nf-swatch"/g)||[]).length,colors.length);
-  assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
-  assert.ok(html.includes('data-name>'+colors[0].name.replace(/&/g,'&amp;')+'<'));
-  assert.equal(JSON.parse(html.match(/id="nf-data">([\s\S]*?)<\/script>/)[1]).length,colors.length);
+  const {nuancierView}=require('../lib/render/pages.ts');
+  const view=await nuancierView();
+  assert.match(view.slug,/^[a-z0-9-]+$/);
+  assert.equal((view.html.match(/class="nf-swatch"/g)||[]).length,colors.length);
+  assert.equal((view.html.match(/aria-pressed="true"/g)||[]).length,1);
+  assert.ok(view.html.includes('data-name>'+colors[0].name.replace(/&/g,'&amp;')+'<'));
+  assert.doesNotMatch(view.colorsJson,/</,'JSON sûr dans un <script>');
+  assert.equal(JSON.parse(view.colorsJson).length,colors.length);
 });
 
 test('pages créateurs : pièces portant ses tags, rendues par le serveur, paramètre créateur conservé dans chaque lien',async()=>{
@@ -273,7 +275,7 @@ test('saison de Noël (ADR 0016) : repère éteint, bandeau de l’accueil, navi
 });
 
 test('ordre mélangé (idées cadeaux) : tour de rôle des marques, tirage stable pour une même graine',()=>{
-  const {mixOrder}=require('../lib/catalog-index');
+  const {mixOrder}=require('../lib/catalog-index.ts');
   const list=[...Array(9)].map((_,i)=>({brand:['a','b','c'][i%3],card:{id:String(i)}}));
   const a=mixOrder(list,42),b=mixOrder(list,42),c=mixOrder(list,43);
   assert.equal(a.length,9);assert.deepEqual(new Set(a.map(p=>p.card.id)).size,9,'aucune fiche perdue ni doublée');
