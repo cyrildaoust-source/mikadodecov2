@@ -33,7 +33,7 @@ export function bindAddToCart() {
     const v = btn.dataset.variant;
     if (!v) return;
     if (inCart(v)) removeFromCart(v);
-    else addToCart({ handle: btn.dataset.handle, variantId: v, name: btn.dataset.name, brand: btn.dataset.brand, price: parseFloat(btn.dataset.price) || 0, image: btn.dataset.image });
+    else addToCart({ handle: btn.dataset.handle, variantId: v, name: btn.dataset.name, brand: btn.dataset.brand, price: parseFloat(btn.dataset.price) || 0, image: btn.dataset.image, max: btn.dataset.max ? Number(btn.dataset.max) : null });
     if (btn.classList.contains('pcard__add')) paintAdd(btn);
   });
   // Keep every [data-add] label in sync when the cart changes elsewhere.

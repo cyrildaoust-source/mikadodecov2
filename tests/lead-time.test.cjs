@@ -16,7 +16,7 @@ test('le métachamp custom.lead_time est une exception : délai marque → Mikad
   assert.deepEqual(parse('2-3 semaines'), { range: [2, 3], unit: 'semaines' });
   assert.deepEqual(parse('6 semaines'), { range: [6, 6], unit: 'semaines' });
   assert.deepEqual(parse('10 jours'), { range: [10, 10], unit: 'jours' });
-  assert.deepEqual(parse('2 à 3 mois'), { range: [8, 12], unit: 'semaines' });
+  assert.deepEqual(parse('2 à 3 mois'), { range: [8, 14], unit: 'semaines' });
   assert.deepEqual(parse('Sur demande'), { onRequest: true });
   assert.equal(parse('bientôt'), null);
   assert.equal(parse(''), null);

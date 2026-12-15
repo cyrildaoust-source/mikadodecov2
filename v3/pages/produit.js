@@ -125,7 +125,8 @@ Promise.all([loadProduct(), served ? null : loadNavigation(), served ? { designe
   // Choisie via le tiroir Quantité (.qtyd) ; reflétée dans [data-qty-label].
   let pickQty = 1;
   // Choix de 1 à 10 ; réduire au stock réel pour les produits en solde.
-  const isPromo = (p.tags || []).some(t => { const x = String(t).toLowerCase(); return x === "promo" || x === "promotion" || x === "sale"; });
+  // Balises de raison du contrat « Prix et promotions » (lib/promo-tags.js), décidées par le serveur (mapProduct).
+  const isPromo = p.promoTagged === true;
   const qtyCap = () => { const s = (typeof current.qty === "number") ? current.qty : 0; return (isPromo && s >= 1) ? Math.min(s, 10) : 10; };
   const setPick = (n) => {
     pickQty = Math.max(1, Math.min(qtyCap(), parseInt(n) || 1));   // cap au stock si solde, sinon 10
@@ -633,6 +634,7 @@ Promise.all([loadProduct(), served ? null : loadNavigation(), served ? { designe
       brand: p.brand,
       price: current.price || 0,
       image: current.image || p.image,
+      max: isPromo && stock >= 1 ? stock : null,       // plafond gardé au panier (tiroir, page sélection)
     }, add);
     if (isPromo && stock >= 1 && add < pickQty) status.innerHTML = `Ajouté ${add} — stock limité (${stockLabel(stock)} en stock). · <a href="/selection.html">Ma sélection <span aria-hidden="true">›</span></a>`;
   });

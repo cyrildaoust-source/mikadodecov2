@@ -862,6 +862,7 @@ body.search-locked .nav__searchbar { display: flex; flex: 1; align-items: center
 .qty { display: inline-flex; align-items: stretch; border: 1px solid var(--line-ink); background: var(--paper); }
 .qty__btn { width: 36px; background: transparent; border: 0; font-family: var(--sans-product); font-size: 16px; font-weight: 600; color: var(--ink-deep); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .qty__btn:hover { background: var(--ink-deep); color: var(--paper); }
+.qty__btn:disabled { opacity: .35; cursor: not-allowed; background: transparent; color: var(--ink-deep); }
 .qty__val { width: 44px; border: 0; border-left: 1px solid var(--line-ink); border-right: 1px solid var(--line-ink); text-align: center; background: transparent; font-family: var(--sans-product); font-weight: 600; font-size: var(--fs-small); color: var(--ink-deep); padding: 9px 0; -moz-appearance: textfield; }
 .qty__val:focus { outline: none; background: var(--paper-2); }
 .qty__val::-webkit-outer-spin-button, .qty__val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -1133,6 +1134,9 @@ body.cartd-locked { overflow: hidden; }
 .cartd__qty { display: inline-flex; align-items: center; border: 1px solid var(--line); }
 .cartd__qbtn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; font-size: 16px; line-height: 1; color: var(--ink); cursor: pointer; transition: background .2s var(--ease); }
 .cartd__qbtn:hover { background: var(--paper-2); }
+.cartd__qbtn:disabled { opacity: .35; cursor: not-allowed; background: none; }
+.cartd__notice { margin: 0 0 16px; padding: 12px 14px; background: var(--paper-2); font-size: 13px; line-height: 1.45; color: var(--ink); }
+.cartd__notice a { color: inherit; text-decoration: underline; }
 .cartd__qval { min-width: 30px; text-align: center; font-family: var(--sans-product); font-weight: 600; font-size: var(--fs-small); }
 .cartd__priceblock { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }
 .cartd__price { font-family: var(--sans-product); font-weight: 600; font-size: var(--fs-small); color: var(--accent-ink); white-space: nowrap; }

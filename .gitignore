@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
-.claude/
+.claude/*
+!.claude/skills/
 .gstack/
 
 # Backups horodatés de designers-data.json — ne JAMAIS versionner
