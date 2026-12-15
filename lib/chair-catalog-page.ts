@@ -1,11 +1,12 @@
 import { escapeHtml as esc } from './html.ts';
 import type { filterCatalog, FilterState } from './catalog-filters.ts';
 import type { PageScope } from './filter-scopes.ts';
+import type { ShopifySeo } from './shopify/types.ts';
 
 // Résultat d'une page filtrée tel que le serveur le rend (filterCatalog + la page et sa collection).
 export type CatalogData = ReturnType<typeof filterCatalog> & {
   scope: PageScope;
-  collection?: { description?: string | null } | null;
+  collection?: { description?: string | null; seo?: ShopifySeo | null } | null;
   error?: boolean;
 };
 export type CatalogItem = CatalogData['items'][number];

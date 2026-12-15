@@ -18,7 +18,7 @@ import { brandHero as getBrandHero, collectionHero as getCollectionHero, injectC
 import { families, renderFamilyPage, renderSeatingPage, seatingIcons } from '../family-pages.ts';
 import { searchCatalog } from '../search-catalog.ts';
 import { renderSearchPage } from '../search-page.ts';
-import { seoMeta } from '../seo-meta.ts';
+import { collectionMeta, seoMeta } from '../seo-meta.ts';
 import { getSearchPage } from '../services/search.ts';
 import { shopifyResize } from '../shopify/product-mapper.ts';
 import { isOutdoor, isTable } from '../table-collections.ts';
@@ -333,6 +333,7 @@ async function sendScopeCatalog(req: Request, res: Response, scope: PageScope): 
     && nav.navigationRules.collections[onlyBrand]?.kind === 'brand' ? '/collections/' + onlyBrand : null;
   const url = ORIGIN + (brandPage || view.scopeURL(scope,data.state));
   const brandName = data.state.brand.length===1 ? data.facets.brand.find(b=>b.value===data.state.brand[0])?.label : '';
+  const isCollectionHome = !data.error && data.state.page === 1 && data.state.brand.length === 0 && !isFilteredState(data.state, scope);
   let html: string, page = 'produits.html', photo: { img: string } | null = null;
   if (scope.kind === 'family') ({ html, page } = await familyScopeHTML(req, scope, data, view));
   else if (scope.kind === 'catalogue') ({ html, page } = await catalogueScopeHTML(req, data, view));
@@ -373,14 +374,15 @@ async function sendScopeCatalog(req: Request, res: Response, scope: PageScope): 
     const hero = getBrandHero(scope.handle, { includeCandidates: BRAND_HERO_REVIEW }) || getCollectionHero(scope.handle);
     photo = hero;
     html = brandBanner(injectCollectionHero(renderChairCatalog(renderPage('produits.html'),data,view,plpCardSsr),hero), scope.handle);
-    if (scope.kind === 'collection' && scope.collectionKind === 'brand' && data.state.page === 1 && !isFilteredState(data.state, scope) && !data.error) html = injectBrandAbout(html, scope.handle, (await getBrandEditorial())[scope.handle]);
+    if (isCollectionHome && scope.kind === 'collection' && scope.collectionKind === 'brand') html = injectBrandAbout(html, scope.handle, (await getBrandEditorial())[scope.handle]);
   }
   const image = scope.kind === 'family' ? absUrl(families[scope.handle]?.hero || (scope.handle === 'sieges' ? '/images/familles/assises/hero.webp' : '/images/familles/jardin/1.webp'))
     : scope.kind === 'catalogue' ? catalogLanding.hero.image
     : photo?.img ? absUrl(photo.img) : OG_DEFAULT;
   // Marques, gammes et sélections : description Shopify de la collection, comme avant.
   const editorial = scope.kind === 'collection' ? data.collection?.description : scope.kind === 'designer' ? scope.ogDescription : '';
-  const { title, description } = seoMeta(scope, data, { brandName, editorial: editorial ? ogDesc(editorial) : '' });
+  const fallback = seoMeta(scope, data, { brandName, editorial: editorial ? ogDesc(editorial) : '' });
+  const { title, description } = isCollectionHome ? collectionMeta(data.collection?.seo, fallback) : fallback;
   html = renderWithOg(html,{title,description,image,url});
   html = listingNavigation(html,req,{title:['catalogue','designer'].includes(scope.kind) ? undefined : scope.label,brandName});
   // CollectionPage (session marketing, 25 novembre 2026) : page de collection ou de marque, 1re page sans filtre.

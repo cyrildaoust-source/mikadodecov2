@@ -110,6 +110,7 @@ const COLLECTIONS_QUERY = `
           handle
           title
           description
+          seo { title description }
           updatedAt
           products(first: 1) { edges { node { id } } }
           image { url altText }

@@ -10,9 +10,9 @@ Décisions du propriétaire :
 ## Fichiers
 
 - [rapport.md](rapport.md) : les 26 constats critiques, les constats de marque, puis une fiche par produit (162) avec la référence Artek, un verdict et les constats avec leur statut.
-- [constats.csv](constats.csv) : les 2 627 constats avec leur statut en fin de journée (corrigé, partiel, à faire), la preuve et la correction.
-- [produits.csv](produits.csv), [variantes.csv](variantes.csv), [photos.csv](photos.csv) : état initial. Les numéros de photos (#n) cités dans le rapport renvoient à cet état.
-- [reference-artek.csv](reference-artek.csv) : nom officiel, créateur, année, « Made in », matières, dimensions et variantes Artek, relevés pour chaque produit.
+- [constats.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/constats.csv) : les 2 627 constats avec leur statut en fin de journée (corrigé, partiel, à faire), la preuve et la correction.
+- [produits.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/produits.csv), [variantes.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/variantes.csv), [photos.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/photos.csv) : état initial. Les numéros de photos (#n) cités dans le rapport renvoient à cet état.
+- [reference-artek.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/reference-artek.csv) : nom officiel, créateur, année, « Made in », matières, dimensions et variantes Artek, relevés pour chaque produit.
 - [preuves/](preuves) et [preuves/apres/](preuves/apres) : planches-contacts avant et après correction, et captures du site en ligne.
 
 ## Résultat

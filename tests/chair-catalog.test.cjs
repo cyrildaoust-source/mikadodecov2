@@ -14,6 +14,19 @@ before(async()=>{
     const {query,variables}=JSON.parse(options.body);
     if(query.includes('query ProductRecommendations('))return Response.json({data:{complementary:[],related:[],rangeCollections:[],search:{nodes:[]}}});
     if(query.includes('query GetProduct('))return Response.json({data:{product:node(1)}});
+    // Tester le repli sur la collection sans simuler une coupure réseau réessayée trois fois.
+    if(query.includes('query CatalogueIndex('))return new Response('index indisponible',{status:400});
+    if(query.includes('query GetCollections('))return Response.json({data:{collections:{
+      edges:[{node:{id:'gid://shopify/Collection/1',handle:'chaises',title:'Chaises',seo:{title:'Les chaises de Mikado',description:null}}}],
+      pageInfo:{hasNextPage:false,endCursor:null}
+    }}});
+    if(query.includes('query LivePrices(')){
+      const nodes=variables.ids.map(id=>{
+        const n=Number(id.split('/').pop());
+        return node(Math.floor(n/10)).variants.edges[n%10].node;
+      });
+      return Response.json({data:{nodes}});
+    }
     assert.match(query,/query (CollectionCatalog|SearchCatalog|ScopedSearchCatalog)/);if(query.includes("query CollectionCatalog"))reads++;
     if(fail)return new Response('offline',{status:503});
     const start=Number(variables.after||0),end=Math.min(start+50,65);
@@ -33,6 +46,7 @@ test('API calcule la sélection complète une fois et renvoie seulement la page 
 });
 test('le rendu serveur et le contrôleur utilisent les mêmes filtres ; liens paginés explorables',async()=>{
   const html=await (await realFetch(base+'/collections/chaises')).text();
+  assert.match(html,/<title>Les chaises de Mikado<\/title>/);
   const data=seed(html);
   assert.equal(data.total,65);assert.equal((html.match(/class="pcard"/g)||[]).length,60);
   assert.match(html,/src="\/chair-catalog.js"/);assert.doesNotMatch(html,/walkCatalog/);
@@ -46,6 +60,7 @@ test('le rendu serveur et le contrôleur utilisent les mêmes filtres ; liens pa
   const api=await (await realFetch(base+'/api/catalog/chaises')).json();
   assert.ok(api.items.every(p=>p.image2.includes('-ambiance.jpg')&&p.finishChoices.every(v=>v.image2===p.image2)));
   const page2=await (await realFetch(base+'/collections/chaises?page=2')).text();
+  assert.doesNotMatch(page2,/<title>Les chaises de Mikado<\/title>/);
   assert.equal((page2.match(/class="pcard"/g)||[]).length,5);assert.equal(seed(page2).total,65);assert.match(page2,/data-chair-continuation/);
   assert.doesNotMatch(page2,/<section class="subhero/);
   assert.match(page2,/<link rel="canonical" href="https:\/\/www.mikadodeco.be\/collections\/chaises\?page=2"/);

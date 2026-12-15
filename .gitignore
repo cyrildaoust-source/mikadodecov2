@@ -11,6 +11,10 @@ v3/designers-data.json.bak-*
 !.env.example
 .context/
 
+# Exports d’audit locaux
+/docs/audits/**/*.csv
+/docs/audits/**/*.json
+
 # Sortie de `npm run build` (copie des fichiers statiques, servie par Next.js) — jamais versionnée
 dist/
 public/

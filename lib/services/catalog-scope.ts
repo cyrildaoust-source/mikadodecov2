@@ -9,6 +9,7 @@ import { acceptProduct, categoryScope, indexedCollections, memberSources, type F
 import { shopifyFetch } from '../shopify/client.ts';
 import { CARD_IMAGE_WIDTH, mapProduct, shopifyResize } from '../shopify/product-mapper.ts';
 import { PRODUCT_CARD_FIELDS } from '../shopify/queries.ts';
+import type { ShopifySeo } from '../shopify/types.ts';
 import { bucket } from '../cache.ts';
 import { errorMessage } from '../guards.ts';
 import type { IndexMeta } from './catalog-index-store.ts';
@@ -148,11 +149,11 @@ async function getCatalogIndex({ patient = false }: { patient?: boolean } = {}):
   } finally { clearTimeout(timer); }
 }
 const INDEX_PART_NAMES = new Set(['membres', ...Array.from({ length: INDEX_PARTS }, (_, i) => String(i))]);
-async function scopeCollectionInfo(scope: FilterScope): Promise<{ handle: string; title: string; description: string | undefined }> {
+async function scopeCollectionInfo(scope: FilterScope): Promise<{ handle: string; title: string; description: string | undefined; seo?: ShopifySeo | null }> {
   if (scope.kind !== 'subcategory' && scope.kind !== 'collection') return { handle: scope.handle, title: scope.label, description: scope.sub };
   try {
     const c = (await getCollections()).find(item => item.handle === scope.handle);
-    return { handle: scope.handle, title: c?.name || scope.label, description: c?.description || '' };
+    return { handle: scope.handle, title: c?.name || scope.label, description: c?.description || '', seo: c?.seo };
   } catch { return { handle: scope.handle, title: scope.label, description: '' }; }
 }
 async function scopeProductsFor(scope: FilterScope): Promise<FilterProduct[]> {

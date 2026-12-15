@@ -116,11 +116,11 @@ Les 155 tables de repas disposent toujours d'une scène complète.
 
 ## Fichiers livrés
 
-- `tags.csv` : les 13 606 tags, leurs fréquences, marques, types, rôles, dépendances et drapeaux.
-- `produits.csv` : les 15 358 fiches, leur statut, le nombre de tags, les recopies de variantes et la couverture publique.
-- `candidats-gammes.csv` : 242 groupes à examiner pour les ventes associées.
-- `dependances-tags.csv` : collections automatiques, créateurs, gammes de marques et lectures directes du site.
-- `types-produits.csv` : tous les types Shopify, leur rôle fonctionnel actuel et les classifications encore à traiter.
+- [`tags.csv`](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-10-03-product-tags/tags.csv) : les 13 606 tags, leurs fréquences, marques, types, rôles, dépendances et drapeaux.
+- [`produits.csv`](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-10-03-product-tags/produits.csv) : les 15 358 fiches, leur statut, le nombre de tags, les recopies de variantes et la couverture publique.
+- [`candidats-gammes.csv`](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-10-03-product-tags/candidats-gammes.csv) : 242 groupes à examiner pour les ventes associées.
+- [`dependances-tags.csv`](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-10-03-product-tags/dependances-tags.csv) : collections automatiques, créateurs, gammes de marques et lectures directes du site.
+- [`types-produits.csv`](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-10-03-product-tags/types-produits.csv) : tous les types Shopify, leur rôle fonctionnel actuel et les classifications encore à traiter.
 
 ## Par marque — canal public
 

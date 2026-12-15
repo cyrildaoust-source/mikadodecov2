@@ -1,6 +1,6 @@
 # Audit Artek — rapport détaillé (29 septembre 2026)
 
-Synthèse, corrections effectuées et reste à faire : [README.md](README.md). Les positions de photos (#n) et les libellés cités sont ceux de l'état initial ; la colonne Statut indique l'état après les corrections du 29 septembre. Chaque constat, y compris les niveaux faible et info, figure dans [constats.csv](constats.csv) avec sa preuve et la correction proposée.
+Synthèse, corrections effectuées et reste à faire : [README.md](README.md). Les positions de photos (#n) et les libellés cités sont ceux de l'état initial ; la colonne Statut indique l'état après les corrections du 29 septembre. Chaque constat, y compris les niveaux faible et info, figure dans [constats.csv](https://github.com/cyrildaoust-source/mikadodecov2/blob/9ef53a900c04e5b06cfdcd04e10521830d71b71c/docs/audits/2026-09-29-artek/constats.csv) avec sa preuve et la correction proposée.
 
 ## 1. Les 26 constats critiques
 
