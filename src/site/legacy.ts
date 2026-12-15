@@ -7,6 +7,10 @@ import * as config from '../../lib/config.ts';
 import { storeJsonLd as storeScript } from '../../lib/store.ts';
 import * as agents from '../../lib/render/agents.ts';
 import { legalView, type LegalView } from '../../lib/render/legal.ts';
+import * as listings from '../../lib/render/pages.ts';
+import type { BrandsIndex, DesignersIndex } from '../../lib/render/pages.ts';
+import { getActiveBrands } from '../../lib/services/catalog.ts';
+import { errorMessage } from '../../lib/guards.ts';
 import * as chrome from '../../lib/render/chrome.ts';
 import * as navigation from '../../lib/render/navigation.ts';
 
@@ -82,3 +86,20 @@ export function legalContent(rel: SiteRel): LegalView {
   return legalView(rel);
 }
 export type { LegalView };
+
+// Grille de la page Marques ; null si Shopify ne répond pas (v3/pages/marques.js prend le relais).
+export async function brandsIndex(): Promise<BrandsIndex | null> {
+  try { return await listings.brandsIndex(); }
+  catch (error) { console.warn('[brands-index]', errorMessage(error)); return null; }
+}
+
+// Grandes cartes et annuaire de la page Designers : seuls les créateurs qui ont des produits en ligne,
+// et sous eux les seules marques actives ; null en cas d'erreur (v3/pages/designers.js prend le relais).
+export async function designersIndex(): Promise<DesignersIndex | null> {
+  try {
+    await navigation.navigationReady;
+    return listings.designersIndex(await listings.activeDesignerSlugs(), await getActiveBrands().catch(() => null));
+  }
+  catch (error) { console.warn('[designers-index]', errorMessage(error)); return null; }
+}
+export type { BrandsIndex, DesignersIndex };

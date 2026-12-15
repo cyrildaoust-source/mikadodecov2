@@ -5,6 +5,7 @@ import Negotiator from 'negotiator';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cspHeader, newNonce } from './site/csp';
 import { pageForAlias, pageForPath } from './site/pages';
+import { marquesRedirect } from './site/redirects';
 
 // Même cache qu'Express pour ses pages. `Vary: Accept` n'est pas repris : Next réécrit Vary sur ses
 // pages, et max-age=0 sans s-maxage interdit déjà au CDN de servir l'une pour l'autre.
@@ -18,6 +19,9 @@ function wantsMarkdown(accept: string | null): boolean {
 }
 
 export function proxy(request: NextRequest): NextResponse {
+  const redirect = marquesRedirect(request.nextUrl.pathname, request.nextUrl.searchParams);
+  if (redirect) return NextResponse.redirect(new URL(redirect, request.url), 302);
+
   const alias = pageForAlias(request.nextUrl.pathname);
   const page = pageForPath(request.nextUrl.pathname) ?? alias;
   if (!page) return NextResponse.next();
@@ -46,5 +50,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/contact.html', '/studio.html', '/materiaux.html', '/rendez-vous.html', '/mentions-legales.html', '/conditions-generales-de-vente.html', '/politique-cookies.html', '/politique-et-vie-privee.html', '/about', '/privacy'],
+  matcher: ['/contact.html', '/studio.html', '/materiaux.html', '/rendez-vous.html', '/mentions-legales.html', '/conditions-generales-de-vente.html', '/politique-cookies.html', '/politique-et-vie-privee.html', '/marques.html', '/designers.html', '/about', '/privacy'],
 };

@@ -12,8 +12,8 @@
   },
   "pages": [
     { "file": "index.html",                           "role": "page",     "ssr": true,  "hero": true,  "active": "" , "priority": "1.0" },
-    { "file": "marques.html",                         "role": "page",     "ssr": true,  "hero": true,  "active": "Marques" , "priority": "0.8" },
-    { "file": "designers.html",                       "role": "page",     "ssr": true,  "hero": true,  "active": "Designers" , "priority": "0.7" },
+    { "file": "marques.html",                         "role": "page",     "ssr": false, "hero": true,  "active": "Marques" , "priority": "0.8", "next": true },
+    { "file": "designers.html",                       "role": "page",     "ssr": false, "hero": true,  "active": "Designers" , "priority": "0.7", "next": true },
     { "file": "studio.html",                          "role": "page",     "ssr": false, "hero": true,  "active": "Mikado Studio" , "priority": "0.6", "next": true },
     { "file": "materiaux.html",                       "role": "page",     "ssr": false, "hero": true,  "active": "" , "priority": "0.7", "next": true },
     { "file": "rendez-vous.html",                     "role": "page",     "ssr": false, "hero": true,  "active": "" , "priority": "0.7", "next": true },

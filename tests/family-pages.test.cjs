@@ -293,11 +293,14 @@ test('all active brands filter the generic catalogue from the first HTML respons
 test('brand names stay readable and retired directories return to their family', async () => {
   const tradition = await page('/collections/sieges?brand=tradition');
   assert.match(tradition.html, /Assises · &amp;Tradition/);
+  // /marques.html est servie par Next.js : src/proxy.ts applique cette règle (302).
+  const { marquesRedirect } = require('../src/site/redirects.ts');
   for (const handle of [...Object.keys(families), 'sieges', 'outdoor']) {
-    const response = await realFetch(base + '/marques.html?collection=' + handle, { redirect: 'manual' });
-    assert.equal(response.status, 302);
-    assert.equal(response.headers.get('location'), '/collections/' + handle);
+    assert.equal(marquesRedirect('/marques.html', new URLSearchParams({ collection: handle })), '/collections/' + handle);
   }
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('collection=../x')), '/marques.html');
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('collection=a&collection=b')), '/marques.html');
+  assert.equal(marquesRedirect('/marques.html', new URLSearchParams('')), null);
   const legacy = await realFetch(base + '/produits.html?coll=sieges&brand=hay', { redirect: 'manual' });
   assert.equal(legacy.headers.get('location'), '/collections/sieges?brand=hay');
 });

@@ -3,7 +3,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { htmlToMarkdown, ORIGIN } from '../../site/legacy';
-import { breadcrumbHtml, PageContent } from '../../site/PageContent';
+import { pageContent } from '../../site/PageContent';
 import { pageForRel } from '../../site/pages';
 
 const escapeAttr = (value: string): string =>
@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(404).end();
     return;
   }
-  const main = renderToStaticMarkup(<PageContent rel={page.rel} breadcrumbHtml={await breadcrumbHtml(page)} />);
+  const main = renderToStaticMarkup(await pageContent(page));
   const html = `<title>${escapeAttr(page.title)}</title><meta name="description" content="${escapeAttr(page.description)}" />${main}`;
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.setHeader('Vary', 'Accept');

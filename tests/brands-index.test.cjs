@@ -19,14 +19,13 @@ before(async()=>{
 });
 after(async()=>{global.fetch=realFetch;await new Promise(r=>server.close(r));});
 
-const gridOf=html=>html.match(/<div class="brandgrid"[^>]*>[\s\S]*?\n\s*<\/div>\s*<\/section>/)[0];
-
 test('the Marques page is complete before JavaScript and uses the shared brand card',async()=>{
- const html=await(await realFetch(base+'/marques.html',{headers:{Accept:'text/html'}})).text();
- const grid=gridOf(html);
- assert.match(grid,/^<div class="brandgrid" data-brandgrid data-ssr="1">/);
+ // Page servie par Next.js (src/site/marques/MarquesContent.tsx) : la grille vient de brandsIndex.
+ const {brandsIndex}=require('../lib/render/pages.ts');
+ const index=await brandsIndex();
+ assert.equal(index.count,3);
+ const grid=index.cards;
  assert.doesNotMatch(grid,/pcard__skel/);
- assert.match(html,/data-brand-count>3 marques</);
  assert.doesNotMatch(grid,/mikado-deco|Mikado Deco/,'le magasin n’est pas une marque (carte cadeau, Cyril 20/10/2026)');
  const cards=grid.match(/<a class="brandcard"[\s\S]*?<\/a>/g);
  assert.equal(cards.length,3);

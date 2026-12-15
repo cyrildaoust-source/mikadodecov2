@@ -58,6 +58,8 @@ const CONTENT_TRAILS: Record<string, Crumb[]> = {
   'materiaux.html': [HOME, { label: 'Matières' }],
   'rendez-vous.html': [HOME, { label: 'Rendez-vous' }],
   'contact.html': [HOME, { label: 'Contact' }],
+  'marques.html': [HOME, { label: 'Marques' }],
+  'designers.html': [HOME, { label: 'Designers' }],
   'nuancier-fermob.html': [HOME, { label: 'Marques', href: '/marques.html' }, { label: 'Fermob', href: '/collections/fermob' }, { label: 'Nuancier Fermob' }],
   'mentions-legales.html': [HOME, { label: 'Mentions légales' }],
   'conditions-generales-de-vente.html': [HOME, { label: 'Conditions générales de vente' }],

@@ -147,20 +147,18 @@ function designerHeroSsr(d: Designer): string {
 // SEO/SSR · Index MARQUES crawlable : rend les vraies cartes marque (lien + logo + nom)
 // dans [data-brandgrid] à la place des squelettes, avec les liens de getActiveBrands.
 // Le navigateur conserve ces cartes sans les recréer.
-async function injectBrandsIndex(html: string): Promise<string> {
+// Grille des marques actives (page Marques, src/site/marques/) : cartes partagées avec le navigateur
+// (v3/brand-card.mjs) et leur nombre ; null sans marque (le module de page prend alors le relais).
+export type BrandsIndex = { cards: string; count: number };
+async function brandsIndex(): Promise<BrandsIndex | null> {
   const [{ brandCardHTML }, { hasBrandLogo }] = await Promise.all([import('../../v3/brand-card.mjs'), import('../../v3/brand-logos.mjs')]);
   const active = await getActiveBrands();
   const brands = (active || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-  if (!brands.length) return html;
+  if (!brands.length) return null;
   const version = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || 'dev';
   // Logo absent du dépôt → la carte affiche le nom sans demander un fichier qui répondrait 404 (audit du 20 octobre 2026).
   const cards = brands.map(b => brandCardHTML(hasBrandLogo(b.slug) ? b : { ...b, logo: null }, { imageUrl: url => `${url}?v=${encodeURIComponent(version)}` })).join('');
-  // Bloc squelette exact (4 lignes) → on remplace juste le contenu, on garde </div>.
-  const skelBlock = '<div class="brandgrid" data-brandgrid>\n'
-    + Array(4).fill('      <div class="brandcard"><div class="pcard__skel" style="aspect-ratio:1/1"></div></div>').join('\n');
-  html = html.replace(skelBlock, () => '<div class="brandgrid" data-brandgrid data-ssr="1">\n      ' + cards);
-  html = html.replace('<span class="plp-count" data-brand-count></span>', () => '<span class="plp-count" data-brand-count>' + brands.length + ' marques</span>');
-  return html;
+  return { cards, count: brands.length };
 }
 // Créateurs qui portent au moins un produit publié (tags de l'index commun du catalogue).
 // null si l'index est indisponible : l'appelant garde alors la liste complète.
@@ -172,12 +170,14 @@ async function activeDesignerSlugs({ patient = false }: { patient?: boolean } = 
     .filter(d => d && d.slug && !d.hidden && (d.tags?.length ? d.tags : [d.slug]).some(t => tags.has(t)))
     .map(d => d.slug));
 }
-// SEO/SSR · Index DESIGNERS crawlable : featured + annuaire A-Z (noms + liens ?designer=).
+// SEO/SSR · Index DESIGNERS crawlable (page Designers, src/site/designers/) : grandes cartes,
+// barre A-Z et annuaire (noms + liens ?designer=), en HTML partagé avec v3/pages/designers.js.
 // Seuls les créateurs qui ont des produits en ligne y figurent (décision du 1er octobre) ;
 // une fiche réapparaît d'elle-même quand un de ses produits revient.
 // `brands` (marques actives) : une marque retirée du site (Carl Hansen & Søn, Pastoe…) n'apparaît plus
 // sous un créateur — son lien menait à un catalogue vide (audit mobile du 21 octobre 2026).
-function injectDesignersIndex(html: string, active: ReadonlySet<string> | null, brands: readonly ActiveBrand[] | null = null): string {
+export type DesignersIndex = { featured: string; bar: string; index: string; count: number };
+function designersIndex(active: ReadonlySet<string> | null, brands: readonly ActiveBrand[] | null = null): DesignersIndex | null {
   const shownBrand = brands ? new Set(brands.map((b) => b.name.toLowerCase())) : null;
   const esc = ogEscape;
   const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -198,7 +198,7 @@ function injectDesignersIndex(html: string, active: ReadonlySet<string> | null, 
 
   const all = getDesigners().filter((d) => !d.hidden && (!active || active.has(d.slug)));
   all.sort((a, b) => (a.sortKey || a.name).localeCompare(b.sortKey || b.name, 'fr', { sensitivity: 'base' }));
-  if (!all.length) return html;
+  if (!all.length) return null;
   const featured = all.filter((d) => d.featured);
   const featuredSlugs = new Set(featured.map((d) => d.slug));
   const featHtml = featured.map(featuredCardHTML).join('');
@@ -223,11 +223,7 @@ function injectDesignersIndex(html: string, active: ReadonlySet<string> | null, 
     return '<div class="az-group"><h3 class="az-letter" id="' + anchor + '">' + L + '</h3><ul class="az-names">' + names + '</ul></div>';
   }).join('');
 
-  html = html.replace('<div class="designer-grid" data-featured-grid></div>', () => '<div class="designer-grid" data-featured-grid>' + featHtml + '</div>');
-  html = html.replace('<nav class="az-bar" data-az-bar aria-label="Index alphabétique des designers"></nav>', () => '<nav class="az-bar" data-az-bar aria-label="Index alphabétique des designers">' + bar.join('') + '</nav>');
-  html = html.replace('<div class="az-index" data-az-index></div>', () => '<div class="az-index" data-az-index>' + idxHtml + '</div>');
-  html = html.replace('<span class="plp-count" data-designer-count></span>', () => '<span class="plp-count" data-designer-count>' + all.length + ' designers</span>');
-  return html;
+  return { featured: featHtml, bar: bar.join(''), index: idxHtml, count: all.length };
 }
 // SEO/SSR · Remplit les 2 rails produits de l'accueil (Nouveautés + Nos recommandations)
 // à la place des squelettes. Miroir de loadRows (main.js) : même flux paginé, tranches
@@ -406,4 +402,4 @@ async function sendScopeCatalog(req: Request, res: Response, scope: PageScope): 
   return true;
 }
 
-export { activeDesignerSlugs, designerHeroSsr, injectBrandsIndex, injectDesignersIndex, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage };
+export { activeDesignerSlugs, brandsIndex, designerHeroSsr, designersIndex, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage };

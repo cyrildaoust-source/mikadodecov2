@@ -33,7 +33,7 @@ import { chromeReady, injectChrome, send404Shell, sendGonePageShell, sendGoneShe
 import { CACHE_CONTROL as REDIRECT_CACHE_CONTROL, lookupRedirect, redirectTarget } from '../lib/redirections.ts';
 import { brandBanner, canRenderInitialGrid, contentPageTrail, injectNavigation, listingNavigation, listingPagination, nav, navigationReady, plpCardSsr } from '../lib/render/navigation.ts';
 import { absUrl, ogCache, ogDesc, ogEscape, renderWithOg, temporaryUnavailable } from '../lib/render/og.ts';
-import { activeDesignerSlugs, designerHeroSsr, injectBrandsIndex, injectDesignersIndex, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage } from '../lib/render/pages.ts';
+import { designerHeroSsr, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage } from '../lib/render/pages.ts';
 import { homeGiftsHTML } from '../lib/render/gifts.ts';
 import * as blackMonth from '../lib/black-month.ts';
 import { heroHTML as blackMonthHero, pageMainHTML as blackMonthMain, piecesHTML as blackMonthPieces } from '../lib/render/black-month.ts';
@@ -518,14 +518,6 @@ router.get('/produits.html', async (req, res) => {
     return sendProduitsTemplate(temporaryUnavailable(res));
   }
 });
-// Les anciens liens du répertoire par famille reviennent à la famille.
-// Le clic sur une carte marque mène directement au catalogue à deux filtres.
-router.get('/marques.html', (req, res, next) => {
-  if (!Object.hasOwn(req.query, 'collection')) return next();
-  const handle = req.query.collection;
-  return res.redirect(302, typeof handle === 'string' && /^[a-z0-9-]+$/.test(handle)
-    ? '/collections/' + handle : '/marques.html');
-});
 // URL sans extension (/studio, /produits) : l'ancienne configuration Vercel
 // servait le gabarit brut v3/<chemin>.html (sans chrome). Depuis l'ADR 0009, toute URL inconnue
 // arrive ici : 301 vers la page .html quand elle existe, 404 sinon.
@@ -578,16 +570,9 @@ router.get(/.*/, async (req, res, next) => {
     // remplace la marque du moment ; hors saison, la marque du moment revient.
     raw = gifts ? raw.replace(/\s*<!--MARQUE-DU-MOMENT-->[\s\S]*?<!--\/MARQUE-DU-MOMENT-->/, '') : raw.replace(/\s*<!--\/?MARQUE-DU-MOMENT-->/g, '');
   }
-  if (rel === 'marques.html') {
-    try { raw = await injectBrandsIndex(raw); } catch (e) { console.warn('[brands-index]', errorMessage(e)); }
-  }
-  if (rel === 'designers.html') {
-    try { raw = injectDesignersIndex(raw, await activeDesignerSlugs(), await getActiveBrands().catch(() => null)); } catch (e) { console.warn('[designers-index]', errorMessage(e)); }
-  }
   if (rel === 'nuancier-fermob.html') {
     try { raw = await injectNuancier(raw); } catch (e) { console.warn('[nuancier]', errorMessage(e)); }
   }
-  if (['marques.html', 'designers.html'].includes(rel)) raw = listingNavigation(raw, req);
   const contentTrail = contentPageTrail(rel);
   if (contentTrail) raw = injectNavigation(raw, contentTrail, req.path);
   res.set('Cache-Control', 'public, max-age=0, must-revalidate');
