@@ -3,7 +3,7 @@
    Comportement identique : un module inline s'exécute lui aussi après l'analyse du document. */
 import { initShell } from "/shell.mjs";
 import { track, getUtm } from "/tracking.mjs";
-import { readCart, removeFromCartAt, setCartQty, createCartPreview, previewFor, MAX_QTY } from "/cart.mjs";
+import { readCart, removeFromCartAt, setCartQty, createCartPreview, previewFor, lineCap } from "/cart.mjs";
 import { euro, escapeHtml } from "/format.mjs";
 import { productHref } from "/navigation.mjs";
 initShell({ active: "", hero: false });
@@ -105,7 +105,7 @@ function render() {
           <div class="qty qty--sm">
             <button class="qty__btn" data-qty-dec="${escapeHtml(i.variantId)}" data-qty-idx="${idx}" aria-label="${qty > 1 ? "Diminuer" : "Retirer l'article"}" type="button">−</button>
             <input class="qty__val" data-qty-input="${escapeHtml(i.variantId)}" type="text" inputmode="numeric" value="${qty}" aria-label="Quantité" />
-            <button class="qty__btn" data-qty-inc="${escapeHtml(i.variantId)}" aria-label="Augmenter" type="button">+</button>
+            <button class="qty__btn" data-qty-inc="${escapeHtml(i.variantId)}" ${qty >= lineCap(i) ? `disabled aria-label="Quantité maximale atteinte (${lineCap(i)})"` : 'aria-label="Augmenter"'} type="button">+</button>
           </div>
           <button class="sel-item__remove" data-remove="${idx}">Retirer</button>
         </div>
@@ -202,8 +202,7 @@ document.addEventListener("change", (e) => {
   const qtyEl = e.target.closest("[data-qty-input]");
   if (qtyEl) {
     const v = qtyEl.dataset.qtyInput;
-    const n = Math.max(1, Math.min(MAX_QTY, parseInt(qtyEl.value) || 1));
-    setCartQty(v, n);
+    setCartQty(v, qtyEl.value);   // bornée par setCartQty (99, ou le stock d'un article en promotion) ; cart:change réaffiche
   }
 });
 

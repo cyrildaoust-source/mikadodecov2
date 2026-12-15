@@ -51,12 +51,14 @@ entrées d'une grille.
 
 **Panier (`v3/cart.mjs`).** Toutes les suites de 6 gestes réels (ajout depuis la fiche ou une carte, + et − du
 tiroir, saisie sur la page sélection, retraits), depuis 6 paniers enregistrés dont ceux qu'ont pu laisser les
-anciennes versions : 902 paniers distincts. Règles :
+anciennes versions, dont un panier de 49 articles et un ancien de 60 : 10 190 paniers distincts. Règles :
 - quantité entière de 1 à 99 sur chaque ligne ;
 - un article en promotion ne dépasse jamais son stock (`max`) ;
 - une ligne par variante ;
 - `normalizeItems` (`lib/delivery-estimate.js`), la validation de `POST /api/cart/create`, accepte le panier ;
-- le badge compte les articles.
+- le badge compte les articles ;
+- 50 lignes au plus (la borne du paiement) ; un ajout refusé parce que le panier est plein déclenche `cart:full`,
+  qui ouvre le tiroir avec une explication.
 
 **Bugs trouvés (corrigés).**
 - *Paiement refusé.* Fiche : ajouter 10 chaises, puis page sélection : saisir 100, ou dix ajouts de 10 depuis la
@@ -69,6 +71,8 @@ anciennes versions : 902 paniers distincts. Règles :
   (`lib/promo-tags.js`) dit `promotion`, `alignement-concurrent`, `promo-marque-alignee`, `fin-de-serie-marque`.
   Une fin de série n'était donc pas plafonnée. Correction : `mapProduct` pose `promoTagged` avec la règle du contrat.
 - *Anciens paniers.* Deux lignes de la même variante restaient deux lignes (aperçu compté deux fois). `readCart` les fusionne.
+- *Panier de plus de 50 articles différents.* Le paiement le refusait sans explication. Le 51e ajout est refusé et
+  le tiroir dit pourquoi ; le + du tiroir et de la page sélection se désactive au plafond (99 ou le stock).
 
 **Empreinte (`cartKey`).** Pour 3 variantes et 3 quantités, deux paniers ont la même empreinte si et seulement si
 ils ont le même contenu, quel que soit l'ordre des lignes.
@@ -88,7 +92,6 @@ annonçait 13 semaines, moins que les 3 mois de la marque (91,3 jours). Un mois 
 
 ## Hors champ
 
-- Plus de 50 lignes dans le panier : le serveur les refuse (`normalizeItems`) et le panier ne les borne pas.
 - Le prix des lignes vient de l'ajout (`price` en localStorage) ; seul Shopify fait foi au paiement.
 - Le montant des remises (calcul de Shopify) et la route `POST /api/cart/preview` côté serveur.
 - Deux onglets qui écrivent en même temps dans localStorage (le dernier écrit gagne).

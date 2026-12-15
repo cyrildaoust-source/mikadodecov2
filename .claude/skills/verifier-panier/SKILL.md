@@ -22,7 +22,7 @@ Couverture, confirmée au commit `1bb033f` :
 | Fichier | Fonctions | Vérification |
 | --- | --- | --- |
 | `v3/cart.mjs` | `createCartPreview`, `cartKey`, `previewFor` | Apercu.tla, panier.check.mjs (empreinte), tests/cart-preview-order.test.mjs (rejeu des chemins TLC) |
-| `v3/cart.mjs` | `readCart`, `addToCart`, `setCartQty`, `removeFromCart`, `removeFromCartAt`, `cartQty`, `cartCount`, `lineCap`, `MAX_QTY` | panier.check.mjs |
+| `v3/cart.mjs` | `readCart`, `addToCart` (dont `cart:full`), `setCartQty`, `removeFromCart`, `removeFromCartAt`, `cartQty`, `cartCount`, `lineCap`, `MAX_QTY`, `MAX_LINES` | panier.check.mjs |
 | `v3/cart-drawer.mjs` | `render`, abonnement `cart:change`, boutons + et − | Apercu.tla (`Affiche`), panier.check.mjs (gestes) |
 | `v3/pages/selection.js` | `render`, `schedulePreview`, saisie de quantité, boutons + et − | Apercu.tla, panier.check.mjs |
 | `v3/pages/produit.js` | ajout (`max`), `isPromo` | panier.check.mjs (geste « fiche ») |

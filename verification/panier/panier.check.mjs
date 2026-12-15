@@ -17,7 +17,8 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 };
-globalThis.document = { dispatchEvent() {}, querySelectorAll: () => [] };
+const events = [];
+globalThis.document = { dispatchEvent: (e) => events.push(e.type), querySelectorAll: () => [] };
 
 const cart = await import("../../v3/cart.mjs");
 const { normalizeItems, estimateDelivery } = require("../../lib/delivery-estimate.js");
@@ -53,6 +54,7 @@ const actions = [
   ["tiroir : − chaise", () => { const n = cart.cartQty(NORMAL.variantId); if (n > 1) cart.setCartQty(NORMAL.variantId, n - 1); else cart.removeFromCartAt(cart.readCart().findIndex((i) => i.variantId === NORMAL.variantId)); }],
   ["carte : retirer la lampe", () => cart.removeFromCart(PROMO.variantId)],
   ["tiroir : retirer la première ligne", () => cart.removeFromCartAt(0)],
+  ["carte : ajouter un autre article", () => cart.addToCart({ variantId: gid(1000 + cart.readCart().length), name: "Autre", price: 10 }, 1)],
 ];
 // Paniers enregistrés au départ : vide, propre, et ceux qu'ont pu laisser les anciennes versions.
 const departs = [
@@ -62,6 +64,8 @@ const departs = [
   ["ancien panier : 500 chaises", [{ ...NORMAL, qty: 500 }]],
   ["ancien panier : quantité texte, lampe au-delà du stock", [{ ...NORMAL, qty: "3" }, { ...PROMO, qty: 9 }]],
   ["ancien panier : ligne sans variante", [{ name: "x", qty: 1 }, { ...NORMAL }]],
+  ["panier de 49 articles différents", Array.from({ length: 49 }, (_, k) => ({ variantId: gid(500 + k), qty: 1 }))],
+  ["ancien panier : 60 articles différents", Array.from({ length: 60 }, (_, k) => ({ variantId: gid(500 + k), qty: 1 }))],
 ];
 
 function checkCart(trace) {
@@ -72,6 +76,7 @@ function checkCart(trace) {
     if (!Number.isInteger(i.qty) || i.qty < 1 || i.qty > cart.MAX_QTY) fail("quantité entière entre 1 et 99", trace, items);
     if (Number.isInteger(i.max) && i.max >= 1 && i.qty > i.max) fail("article en promotion au-delà de son stock", trace, items);
     if (seen.has(i.variantId)) fail("une ligne par variante", trace, items);
+    if (items.length > cart.MAX_LINES) fail("50 lignes au plus", trace, items.length);
     seen.add(i.variantId);
   }
   // Ce que le bouton « Finaliser » envoie à POST /api/cart/create doit passer la validation du serveur.
@@ -93,8 +98,13 @@ for (const [nom, depart] of departs) {
       if (d === PROFONDEUR) continue;
       for (const [label, act] of actions) {
         store.set(cart.CART_KEY, raw);
+        const avant = cart.readCart().length;
+        events.length = 0;
         act();
         const after = store.get(cart.CART_KEY);
+        // Un ajout refusé parce que le panier est plein se dit (cart:full ouvre le tiroir avec une explication).
+        if (label.startsWith("carte : ajouter un autre") && avant >= cart.MAX_LINES && !events.includes("cart:full")) fail("un ajout refusé (panier plein) est expliqué", [...trace, label], cart.readCart().length);
+        if (events.includes("cart:full") && avant < cart.MAX_LINES) fail("cart:full seulement quand le panier est plein", [...trace, label], avant);
         if (explored.has(after)) { store.set(cart.CART_KEY, after); checkCart([...trace, label]); continue; }
         explored.add(after);
         next.push({ raw: after, trace: [...trace, label] });

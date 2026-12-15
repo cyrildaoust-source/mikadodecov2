@@ -2,6 +2,8 @@
 export const CART_KEY = "mikado_v3_cart";
 // Même borne que le serveur (normalizeItems, lib/delivery-estimate.js) : au-delà, le paiement refuse le panier.
 export const MAX_QTY = 99;
+// Même borne que le serveur : au-delà de 50 lignes, le paiement refuse le panier (normalizeItems).
+export const MAX_LINES = 50;
 
 // Plafond d'une ligne : 99, ou le stock d'un article en promotion (`max`, posé à l'ajout) :
 // une remise de déstockage ne dépasse jamais le stock, panier compris (AGENTS.md, Promotions Shopify).
@@ -37,7 +39,7 @@ export function readCart() {
       if (prev) prev.qty = clampQty(prev.qty + qty, prev);
       else cart.push({ ...i, qty: clampQty(qty, i) });
     }
-    return cart;
+    return cart.slice(0, MAX_LINES);
   } catch { return []; }
 }
 export function writeCart(items) {
@@ -58,6 +60,10 @@ export function addToCart(item, qty = 1) {
   if (idx >= 0) {
     if ("max" in item) cart[idx].max = item.max;           // dernier stock connu de l'article en promotion
     cart[idx].qty = clampQty((cart[idx].qty || 1) + n, cart[idx]);
+  } else if (cart.length >= MAX_LINES) {
+    // Panier plein : rien n'est ajouté ; le tiroir s'ouvre et explique pourquoi (cart-drawer.mjs).
+    document.dispatchEvent(new CustomEvent("cart:full", { detail: { item } }));
+    return cart;
   } else cart.push({ ...item, qty: clampQty(n, item) });
   writeCart(cart);
   // `cart:add` fires ONLY on an actual add (not on qty edits / removals, which
