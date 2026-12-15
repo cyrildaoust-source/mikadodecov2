@@ -27,6 +27,12 @@ Trois lieux, trois natures de données, jamais de recopie d'un lieu vers l'autre
 - **Menu** : `main-menu` (Shopify) complété par `data/pages.manifest.json` et `v3/navigation-data.json`.
 - **Disponibilité** : `availableForSale` fait foi (réglage Shopify) ; le libellé « Indisponible » en découle.
 
+## Textes des collections
+
+Sur une collection ou sous-catégorie sans filtre, le site privilégie le titre et la description SEO de Shopify en première page. Si un champ est vide, le site conserve sa valeur habituelle. Le titre visible et le texte du bandeau restent indépendants de ces champs.
+
+Le bloc de présentation de la marque lit le métaobjet Shopify `texte_marque` quand il est publié et accessible à la Storefront API. En son absence, il utilise `data/brand-texts.json`. Cette règle vaut aussi quand l’index du catalogue est indisponible.
+
 ## Migration prévue du contenu éditorial (hors code du site, brief importateur) — parquée depuis le 8 octobre 2026
 
 1. Metaobject `designer` : nom, slug, biographie, photo, pays, marques associées → remplace `v3/designers-data.json` (530 Ko) et `data/designer-photos.json`.

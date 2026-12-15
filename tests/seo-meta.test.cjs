@@ -1,6 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { seoMeta } = require('../lib/seo-meta.ts');
+const { collectionMeta, seoMeta } = require('../lib/seo-meta.ts');
+
+test('Shopify remplace uniquement les champs SEO de collection renseignés', () => {
+  const fallback = { title: 'Titre du site', description: 'Présentation de la marque' };
+  assert.deepEqual(collectionMeta(null, fallback), fallback);
+  assert.deepEqual(collectionMeta({ title: '  Titre\n  Shopify ', description: '  ' }, fallback),
+    { ...fallback, title: 'Titre Shopify' });
+  assert.deepEqual(collectionMeta({ title: null, description: 'Description Shopify' }, fallback),
+    { ...fallback, description: 'Description Shopify' });
+  assert.ok(collectionMeta({ description: 'Une sélection. '.repeat(30) }, fallback).description.length <= 160);
+});
 
 const facets = { brand: [{ value: 'hay', label: 'HAY', count: 18 }, { value: 'vitra', label: 'Vitra', count: 40 }, { value: 'fermob', label: 'Fermob', count: 60 }], category: [{ value: 'sieges', label: 'Assises', count: 50 }, { value: 'luminaires', label: 'Luminaires', count: 30 }] };
 

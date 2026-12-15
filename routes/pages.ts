@@ -5,6 +5,7 @@ const router = express.Router();
 import fs from 'node:fs';
 import path from 'node:path';
 import { isCatalogLanding, landing as catalogLanding, renderCatalogLanding } from '../lib/catalog-landing.ts';
+import { filterParams, parseFilters } from '../lib/catalog-filters.ts';
 import { brandName } from '../lib/collection-brand.ts';
 import { brandHero as getBrandHero, collectionHero as getCollectionHero, imageAtWidth, injectCollectionHero, photoStyle } from '../lib/editorial-media.ts';
 import { PAGE_SIZE as FAMILY_PAGE_SIZE, families, renderFamilyPage, renderSeatingPage, seatingIcons } from '../lib/family-pages.ts';
@@ -17,7 +18,7 @@ const { selectInitialVariant } = productVariant;
 import { bucket } from '../lib/cache.ts';
 import { errorMessage, isRecord, queryText } from '../lib/guards.ts';
 import type { Product } from '../lib/shopify/product-mapper.ts';
-import type { PageInfo } from '../lib/shopify/types.ts';
+import type { PageInfo, ShopifySeo } from '../lib/shopify/types.ts';
 import type { Redirect } from '../lib/redirections.ts';
 import type { Family } from '../lib/family-pages.ts';
 import type { HeroView } from '../lib/editorial-media.ts';
@@ -26,6 +27,8 @@ import { BRAND_COLLECTION_ALIASES, BRAND_HERO_REVIEW, CAMPAIGN_COLLECTIONS, COLL
 import { renderPage } from '../lib/render/layout.ts';
 import { listingTitle, pageTitle, productTitle } from '../lib/render/seo.ts';
 import { brandText, injectBrandAbout } from '../lib/brand-texts.ts';
+import { getBrandEditorial } from '../lib/services/brand-editorial.ts';
+import { collectionMeta } from '../lib/seo-meta.ts';
 import { getDesigners } from '../lib/designers.ts';
 import { V3_DIR } from '../lib/paths.ts';
 import { htmlToMarkdown, sendMarkdown, wantsMarkdown } from '../lib/render/agents.ts';
@@ -58,7 +61,7 @@ const productHandleCache = bucket<ProductHandleResponse>('product-handle:');
 // Liste lue dans Shopify pour une collection ; la page d'une marque porte aussi son nom.
 type CollectionListing = { items: Product[]; pageInfo?: PageInfo | null; brand?: { slug: string; name: string } };
 // Ce que la page reprend d'une collection Shopify, d'une campagne ou d'une famille.
-type ListingSource = { name: string; description?: string; image?: string | null; hasProducts?: boolean | null };
+type ListingSource = { name: string; description?: string; seo?: ShopifySeo | null; image?: string | null; hasProducts?: boolean | null };
 type ListingFamily = Pick<Family, 'title' | 'hero'> & Partial<Pick<Family, 'description' | 'brands' | 'heroAlt' | 'heroPosition' | 'heroMobilePosition'>>;
 // Paramètres texte de la requête, dans leur ordre (les tableaux et objets sont laissés de côté).
 const textParams = (query: Request['query']): [string, string][] => Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
@@ -328,9 +331,11 @@ router.get('/collections/:handle', async (req, res) => {
     const collectionUrl = '/collections/' + encodeURIComponent(handle);
     const url = ORIGIN + collectionUrl + (brand ? '?brand=' + encodeURIComponent(brand) : '');
 
-    let html = renderPage('produits.html', { title, description, image, url });
+    const isCollectionHome = !cursor && !family && !pageText && !failed && filterParams(parseFilters(req.query)).size === 0;
+    const meta = collectionMeta(isCollectionHome ? col.seo : null, { title, description });
+    let html = renderPage('produits.html', { ...meta, image, url });
     html = brandBanner(injectCollectionHero(html, collectionHero), handle);
-    if (collectionKind === 'brand' && !brand && !tag && !cursor) html = injectBrandAbout(html, handle);
+    if (isCollectionHome && collectionKind === 'brand') html = injectBrandAbout(html, handle, (await getBrandEditorial())[handle]);
     if (campaign) html = html.replace('<section class="subhero subhero--editorial"', '<section class="subhero subhero--editorial subhero--campaign"');
     html = listingNavigation(html, req, { title: collectionName, brandName: brandLabel });
     if (campaign) {

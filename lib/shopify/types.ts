@@ -7,6 +7,10 @@ export interface Money {
   amount: string;
   currencyCode?: string;
 }
+export interface ShopifySeo {
+  title?: string | null;
+  description?: string | null;
+}
 export interface PageInfo {
   hasNextPage: boolean;
   endCursor?: string | null;
@@ -38,7 +42,7 @@ export interface ProductNode {
   productType?: string | null;
   description?: string;
   descriptionHtml?: string;
-  seo?: { title?: string | null; description?: string | null } | null;
+  seo?: ShopifySeo | null;
   tags: string[];
   availableForSale: boolean;
   totalInventory?: number | null;
@@ -85,6 +89,7 @@ export interface CollectionNode {
   handle?: string | null;
   title: string;
   description?: string | null;
+  seo?: ShopifySeo | null;
   updatedAt?: string | null;
   products?: { edges: unknown[] } | null;
   image?: { url?: string | null } | null;
