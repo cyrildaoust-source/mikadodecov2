@@ -15,7 +15,7 @@ export function NuancierContent({ breadcrumbHtml, view }: { breadcrumbHtml: stri
               <div id="nf-root" className="nf-root" data-ssr={view.slug} dangerouslySetInnerHTML={{ __html: view.html }} />
               <script type="application/json" id="nf-data" dangerouslySetInnerHTML={{ __html: view.colorsJson }} />
             </>
-          : <div id="nf-root" />}
+          : <div id="nf-root" dangerouslySetInnerHTML={{ __html: '' }} />}
       </main>
 
       <section className="section wrap nf-more">

@@ -3,6 +3,10 @@
 // l'espace entre éléments en ligne de l'ancien HTML (extrait markdown pour les agents).
 import { RendezVousForm } from './RendezVousForm';
 
+// Zone remplie par Leaflet avant l'hydratation : React n'en possède pas les enfants (sinon il les
+// compare à un div vide, échoue et redessine la page sans la carte).
+const NOT_REACT = { __html: '' };
+
 export function RendezVousContent({ breadcrumbHtml }: { breadcrumbHtml: string }) {
   return (
     <main id="contenu">
@@ -49,7 +53,7 @@ export function RendezVousContent({ breadcrumbHtml }: { breadcrumbHtml: string }
           </aside>
 
           <div className="locate__map-wrap">
-            <div className="locate__map" id="mikado-map" role="img" aria-label="Carte de la boutique Mikado Deco, 75 Rue du Doyenné, 1180 Uccle"></div>
+            <div className="locate__map" id="mikado-map" role="img" aria-label="Carte de la boutique Mikado Deco, 75 Rue du Doyenné, 1180 Uccle" dangerouslySetInnerHTML={NOT_REACT} />
             <div className="locate__frame" aria-hidden="true"></div>
             <figure className="locate__photo">
               <img src="/images/boutique-uccle.jpg" alt="Devanture de la boutique Mikado Deco à Uccle" loading="lazy" />{'\n'}
