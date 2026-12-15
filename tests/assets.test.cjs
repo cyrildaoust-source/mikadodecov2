@@ -51,7 +51,7 @@ test('rewriteAssets : src, import statique, import() et <link> réécrits ; le r
     '<link rel="stylesheet" href="https://use.typekit.net/gqc3ska.css" media="print" />',
     '<link rel="preload" as="font" href="/fonts/cormorant.woff2">',
     '<script type="module" src="/pages/produits.js"></script>',
-    '<script type="module">import { initShell } from "/shell.mjs"; import(\'/nuancier-fermob.js\'); initShell();</script>',
+    '<script type="module">import { initShell } from "/shell.mjs"; import(\'/pages/produit.js\'); initShell();</script>',
     '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>',
     '<script type="application/json" id="x">{"from":"/shell.mjs"}</script>',
     '<img src="/images/a.webp"><a href="/produits.html">x</a>',
@@ -60,7 +60,7 @@ test('rewriteAssets : src, import statique, import() et <link> réécrits ; le r
   assert.ok(out.includes(`href="/assets/styles.${v}.css"`));
   assert.ok(out.includes(`src="/assets/pages/produits.${v}.js"`));
   assert.ok(out.includes(`from "/assets/shell.${v}.js"`));
-  assert.ok(out.includes(`import('/assets/nuancier-fermob.${v}.js')`));
+  assert.ok(out.includes(`import('/assets/pages/produit.${v}.js')`));
   assert.ok(out.includes('href="https://use.typekit.net/gqc3ska.css"') && out.includes('href="/fonts/cormorant.woff2"') && out.includes('unpkg.com/leaflet'));
   assert.ok(out.includes('{"from":"/shell.mjs"}'), 'un JSON qui contient "from" n’est pas un import');
   assert.ok(out.includes('<img src="/images/a.webp"><a href="/produits.html">'));
