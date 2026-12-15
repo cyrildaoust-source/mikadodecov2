@@ -36,9 +36,23 @@ export function newNonce(): string {
   return crypto.randomBytes(16).toString('base64');
 }
 
-export function cspHeader(nonce?: string): string {
+// Barre d'outils Vercel (commentaires) : Vercel l'injecte dans les pages Next.js des Previews. Ses
+// sources, sur une Preview seulement (doc Vercel « Managing the toolbar », section CSP) ; la prod
+// garde la politique stricte.
+const VERCEL_TOOLBAR: Readonly<Record<string, readonly string[]>> = {
+  'script-src': ['https://vercel.live'],
+  'style-src': ['https://vercel.live'],
+  'img-src': ['https://vercel.live', 'https://vercel.com', 'blob:'],
+  'font-src': ['https://vercel.live', 'https://assets.vercel.com'],
+  'connect-src': ['https://vercel.live', 'wss://ws-us3.pusher.com'],
+  'frame-src': ['https://vercel.live'],
+};
+
+export function cspHeader(nonce?: string, env: string | undefined = process.env.VERCEL_ENV): string {
+  const preview = env === 'preview';
   return Object.entries(DIRECTIVES).map(([name, values]) => {
-    const list = name === 'script-src' && nonce ? [...values, `'nonce-${nonce}'`] : values;
+    const toolbar = preview ? VERCEL_TOOLBAR[name] ?? [] : [];
+    const list = name === 'script-src' && nonce ? [...values, ...toolbar, `'nonce-${nonce}'`] : [...values, ...toolbar];
     return `${name} ${list.join(' ')}`;
   }).join('; ');
 }

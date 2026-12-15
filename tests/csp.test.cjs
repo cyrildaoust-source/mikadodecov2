@@ -7,6 +7,14 @@ const { cspHeader, addNonce, newNonce } = require('../lib/csp.ts');
 const ROOT = join(__dirname, '..');
 
 // ── lib/csp.js ──────────────────────────────────────────────────────────────
+test('cspHeader : la barre d’outils Vercel est admise sur une Preview, jamais en production', () => {
+  const preview = cspHeader('abc', 'preview');
+  assert.match(preview, /script-src [^;]*https:\/\/vercel\.live[^;]*'nonce-abc'/);
+  assert.match(preview, /connect-src [^;]*wss:\/\/ws-us3\.pusher\.com/);
+  assert.doesNotMatch(cspHeader('abc', 'production'), /vercel\.live/);
+  assert.doesNotMatch(cspHeader('abc', undefined), /vercel\.live/);
+});
+
 test('cspHeader : nonce dans script-src, plus de unsafe-inline pour les scripts, styles inchangés', () => {
   const h = cspHeader('abc123');
   assert.match(h, /script-src 'self' https:\/\/unpkg\.com [^;]*'nonce-abc123'(;|$)/);
