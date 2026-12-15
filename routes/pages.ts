@@ -31,9 +31,9 @@ import { V3_DIR } from '../lib/paths.ts';
 import { htmlToMarkdown, sendMarkdown, wantsMarkdown } from '../lib/render/agents.ts';
 import { chromeReady, injectChrome, send404Shell, sendGonePageShell, sendGoneShell, sendProduitTemplate, sendProduitsTemplate } from '../lib/render/chrome.ts';
 import { CACHE_CONTROL as REDIRECT_CACHE_CONTROL, lookupRedirect, redirectTarget } from '../lib/redirections.ts';
-import { brandBanner, canRenderInitialGrid, contentPageTrail, injectNavigation, listingNavigation, listingPagination, nav, navigationReady, plpCardSsr } from '../lib/render/navigation.ts';
+import { brandBanner, canRenderInitialGrid, injectNavigation, listingNavigation, listingPagination, nav, navigationReady, plpCardSsr } from '../lib/render/navigation.ts';
 import { absUrl, ogCache, ogDesc, ogEscape, renderWithOg, temporaryUnavailable } from '../lib/render/og.ts';
-import { designerHeroSsr, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage } from '../lib/render/pages.ts';
+import { designerHeroSsr, injectHomeRails, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage } from '../lib/render/pages.ts';
 import { homeGiftsHTML } from '../lib/render/gifts.ts';
 import * as blackMonth from '../lib/black-month.ts';
 import { heroHTML as blackMonthHero, pageMainHTML as blackMonthMain, piecesHTML as blackMonthPieces } from '../lib/render/black-month.ts';
@@ -570,11 +570,6 @@ router.get(/.*/, async (req, res, next) => {
     // remplace la marque du moment ; hors saison, la marque du moment revient.
     raw = gifts ? raw.replace(/\s*<!--MARQUE-DU-MOMENT-->[\s\S]*?<!--\/MARQUE-DU-MOMENT-->/, '') : raw.replace(/\s*<!--\/?MARQUE-DU-MOMENT-->/g, '');
   }
-  if (rel === 'nuancier-fermob.html') {
-    try { raw = await injectNuancier(raw); } catch (e) { console.warn('[nuancier]', errorMessage(e)); }
-  }
-  const contentTrail = contentPageTrail(rel);
-  if (contentTrail) raw = injectNavigation(raw, contentTrail, req.path);
   res.set('Cache-Control', 'public, max-age=0, must-revalidate');
   res.vary('Accept');
   // Agents demandant text/markdown : extrait markdown du contenu de page (AVANT

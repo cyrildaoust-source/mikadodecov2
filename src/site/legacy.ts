@@ -8,7 +8,7 @@ import { storeJsonLd as storeScript } from '../../lib/store.ts';
 import * as agents from '../../lib/render/agents.ts';
 import { legalView, type LegalView } from '../../lib/render/legal.ts';
 import * as listings from '../../lib/render/pages.ts';
-import type { BrandsIndex, DesignersIndex } from '../../lib/render/pages.ts';
+import type { BrandsIndex, DesignersIndex, NuancierView } from '../../lib/render/pages.ts';
 import { getActiveBrands } from '../../lib/services/catalog.ts';
 import { errorMessage } from '../../lib/guards.ts';
 import * as chrome from '../../lib/render/chrome.ts';
@@ -103,3 +103,11 @@ export async function designersIndex(): Promise<DesignersIndex | null> {
   catch (error) { console.warn('[designers-index]', errorMessage(error)); return null; }
 }
 export type { BrandsIndex, DesignersIndex };
+
+// Nuancier Fermob complet dès le serveur ; null en cas d'erreur (v3/pages/nuancier-fermob.js lit
+// alors /nuancier-fermob.data.json et dessine le nuancier dans le navigateur).
+export async function nuancier(): Promise<NuancierView | null> {
+  try { return await listings.nuancierView(); }
+  catch (error) { console.warn('[nuancier]', errorMessage(error)); return null; }
+}
+export type { NuancierView };

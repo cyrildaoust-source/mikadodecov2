@@ -29,8 +29,9 @@ test('les sources front sont toutes embarquées dans la fonction Vercel (sinon l
 
 test('les entrées sont les modules et feuilles de style référencés par le HTML', () => {
   const { js, css } = assets.entries();
-  for (const p of ['/shell.mjs', '/main.js', '/family-page.js', '/pages/produits.js', '/pages/produit.js', '/nuancier-fermob.js']) assert.ok(js.includes(p), `${p} attendu`);
+  for (const p of ['/shell.mjs', '/main.js', '/family-page.js', '/pages/produits.js', '/pages/produit.js', '/pages/nuancier-fermob.js']) assert.ok(js.includes(p), `${p} attendu`);
   assert.ok(!js.includes('/product-card.mjs'), 'un module seulement importé par d’autres modules n’est pas une entrée (il est regroupé)');
+  assert.ok(!js.includes('/nuancier-fermob.js'), 'nuancier : regroupé dans le module de page');
   assert.deepEqual(css, ['/nuancier-fermob.css', '/pages/produits.css', '/styles.css']);
 });
 

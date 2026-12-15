@@ -31,7 +31,8 @@ test('pages Next.js : chacune a sa page React et n’a plus de fragment dans v3/
 
 test('les modules des pages Next.js sont des entrées du build (référencés depuis src/)', () => {
   const { entries } = require('../lib/assets.ts');
-  for (const module of ['/pages/contact.js', '/pages/studio.js', '/pages/materiaux.js', '/pages/rendez-vous.js', '/pages/legal.js']) assert.ok(entries().js.includes(module), module);
+  for (const module of ['/pages/contact.js', '/pages/studio.js', '/pages/materiaux.js', '/pages/rendez-vous.js', '/pages/legal.js', '/pages/nuancier-fermob.js']) assert.ok(entries().js.includes(module), module);
+  assert.ok(entries().css.includes('/nuancier-fermob.css'), '<Stylesheet href> repéré dans src/');
 });
 
 test('URL sans extension d’une page Next.js : 301 vers la page .html, comme pour les pages d’Express', async () => {

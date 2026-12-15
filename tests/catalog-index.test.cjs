@@ -179,12 +179,14 @@ test('« Les icônes » des familles sont calculées par le serveur : aucune rel
 
 test('le nuancier Fermob arrive complet : première couleur ouverte, couleurs dans la page',async()=>{
   const colors=require('../v3/nuancier-fermob.data.json');
-  const {html}=await page('/nuancier-fermob.html');
-  assert.match(html,/<div id="nf-root" class="nf-root" data-ssr="[a-z0-9-]+">/);
-  assert.equal((html.match(/class="nf-swatch"/g)||[]).length,colors.length);
-  assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
-  assert.ok(html.includes('data-name>'+colors[0].name.replace(/&/g,'&amp;')+'<'));
-  assert.equal(JSON.parse(html.match(/id="nf-data">([\s\S]*?)<\/script>/)[1]).length,colors.length);
+  const {nuancierView}=require('../lib/render/pages.ts');
+  const view=await nuancierView();
+  assert.match(view.slug,/^[a-z0-9-]+$/);
+  assert.equal((view.html.match(/class="nf-swatch"/g)||[]).length,colors.length);
+  assert.equal((view.html.match(/aria-pressed="true"/g)||[]).length,1);
+  assert.ok(view.html.includes('data-name>'+colors[0].name.replace(/&/g,'&amp;')+'<'));
+  assert.doesNotMatch(view.colorsJson,/</,'JSON sûr dans un <script>');
+  assert.equal(JSON.parse(view.colorsJson).length,colors.length);
 });
 
 test('pages créateurs : pièces portant ses tags, rendues par le serveur, paramètre créateur conservé dans chaque lien',async()=>{

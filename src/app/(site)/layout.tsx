@@ -18,7 +18,6 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     <html lang="fr">
       <head>
         {page?.storeJsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: storeJsonLd(page.storeJsonLd) }} /> : null}
-        {page?.stylesheets.map((sheet) => <link key={sheet.href} rel="stylesheet" href={sheet.href} integrity={sheet.integrity} crossOrigin="" />)}
         <SiteHead nonce={nonce} />
         {crumbs ? <script type="application/ld+json" id="navigation-breadcrumb" dangerouslySetInnerHTML={{ __html: crumbs.jsonLd }} /> : null}
       </head>

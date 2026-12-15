@@ -1,13 +1,14 @@
 // Contenu (<main>) de chaque page Next.js, pour sa page.tsx et pour l'extrait markdown des agents
 // (src/pages/api/agents.tsx) : une seule source par page. Les données (fil d'Ariane, marques,
-// designers) sont lues ici, avant le rendu, pour que les agents reçoivent la même page.
+// designers, nuancier) sont lues ici, avant le rendu, pour que les agents reçoivent la même page.
 import type { ReactElement } from 'react';
 import { ContactContent } from './contact/ContactContent';
 import { DesignersContent } from './designers/DesignersContent';
-import { brandsIndex, breadcrumb, contentTrail, designersIndex } from './legacy';
+import { brandsIndex, breadcrumb, contentTrail, designersIndex, nuancier } from './legacy';
 import { LegalContent } from './legal/LegalContent';
 import { MarquesContent } from './marques/MarquesContent';
 import { MateriauxContent } from './materiaux/MateriauxContent';
+import { NuancierContent } from './nuancier/NuancierContent';
 import type { RegisteredPage } from './pages';
 import { RendezVousContent } from './rendez-vous/RendezVousContent';
 import { StudioContent } from './studio/StudioContent';
@@ -29,6 +30,7 @@ export async function pageContent(page: RegisteredPage): Promise<ReactElement> {
     case 'rendez-vous.html': return <RendezVousContent breadcrumbHtml={crumbs} />;
     case 'marques.html': return <MarquesContent breadcrumbHtml={crumbs} index={await brandsIndex()} />;
     case 'designers.html': return <DesignersContent breadcrumbHtml={crumbs} index={await designersIndex()} />;
+    case 'nuancier-fermob.html': return <NuancierContent breadcrumbHtml={crumbs} view={await nuancier()} />;
     case 'mentions-legales.html':
     case 'conditions-generales-de-vente.html':
     case 'politique-cookies.html':

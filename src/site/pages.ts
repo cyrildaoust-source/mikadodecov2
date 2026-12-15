@@ -1,11 +1,10 @@
 // Pages servies par Next.js. Toute autre URL retombe sur Express (next.config.ts).
 // Migrer une page : l'ajouter ici, dans le `matcher` de src/proxy.ts et sous src/app/(site)/.
+// Les balises <link> propres à une page (préconnexion, feuille de style) vont dans sa page.tsx :
+// React les place dans le <head>, avant la feuille commune, comme le <template data-head> d'Express.
 import legal from '../../data/legal-pages.json' with { type: 'json' };
 import manifest from '../../data/pages.manifest.json' with { type: 'json' };
 import type { SiteRel, StoreGraph, TrailStep } from './legacy';
-
-// Feuille de style tierce propre à une page (carte Leaflet du rendez-vous), avec son empreinte.
-type Stylesheet = { readonly href: `https://${string}`; readonly integrity: `sha256-${string}` };
 
 export type NextPage = {
   readonly rel: SiteRel;
@@ -15,12 +14,6 @@ export type NextPage = {
   // Données structurées du <head>, comme <!--STORE-JSONLD--> d'Express : le magasin, avec ou sans
   // le service Mikado Studio ; null = aucune.
   readonly storeJsonLd: StoreGraph | null;
-  readonly stylesheets: readonly Stylesheet[];
-};
-
-const LEAFLET_CSS: Stylesheet = {
-  href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  integrity: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=',
 };
 
 // Titre et description d'une page légale : data/legal-pages.json, comme le corps de la page.
@@ -33,7 +26,6 @@ export const NEXT_PAGES = [
     title: 'Contact, horaires et accès de la boutique à Uccle · Mikado Deco',
     description: 'Boutique Mikado Deco à Uccle (Bruxelles), rue du Doyenné 75, du mardi au samedi de 10 h 30 à 18 h 30. Adresse, horaires, accès et contact.',
     storeJsonLd: 'store',
-    stylesheets: [],
   },
   {
     rel: 'studio.html',
@@ -41,7 +33,6 @@ export const NEXT_PAGES = [
     title: 'Mikado Studio, aménagement intérieur à Bruxelles · Mikado Deco',
     description: "Mikado Studio, le conseil en aménagement de Mikado Deco à Uccle : séance d'une heure, plan d'aménagement ou accompagnement complet, jusqu'à la pièce posée.",
     storeJsonLd: 'studio',
-    stylesheets: [],
   },
   {
     rel: 'materiaux.html',
@@ -49,7 +40,6 @@ export const NEXT_PAGES = [
     title: 'Entretien des matières du mobilier design · Mikado Deco',
     description: 'Acier poudré, chêne massif, lin, bouclé… Comment les matières de notre mobilier design vieillissent, et comment les entretenir.',
     storeJsonLd: null,
-    stylesheets: [],
   },
   {
     rel: 'rendez-vous.html',
@@ -57,7 +47,6 @@ export const NEXT_PAGES = [
     title: 'Rendez-vous · Mikado Deco',
     description: 'Prenez rendez-vous en boutique à Uccle pour être conseillé sur votre projet mobilier et design.',
     storeJsonLd: null,
-    stylesheets: [LEAFLET_CSS],
   },
   {
     rel: 'marques.html',
@@ -65,7 +54,6 @@ export const NEXT_PAGES = [
     title: 'Marques de design — Fermob, Vitra, Blomus… · Mikado Deco',
     description: 'Les marques de design de Mikado Deco : en ligne, le plus large choix de leurs collections ; en boutique à Uccle, une sélection à découvrir.',
     storeJsonLd: null,
-    stylesheets: [],
   },
   {
     rel: 'designers.html',
@@ -73,12 +61,18 @@ export const NEXT_PAGES = [
     title: 'Designers de mobilier — Eames, Panton, Urquiola… · Mikado Deco',
     description: 'Charles et Ray Eames, Verner Panton, Alvar Aalto, Patricia Urquiola… Les designers du mobilier de notre sélection, en ligne et en boutique à Uccle.',
     storeJsonLd: null,
-    stylesheets: [],
   },
-  { rel: 'mentions-legales.html', path: '/mentions-legales.html', ...legalHead('mentions-legales.html'), storeJsonLd: null, stylesheets: [] },
-  { rel: 'conditions-generales-de-vente.html', path: '/conditions-generales-de-vente.html', ...legalHead('conditions-generales-de-vente.html'), storeJsonLd: null, stylesheets: [] },
-  { rel: 'politique-cookies.html', path: '/politique-cookies.html', ...legalHead('politique-cookies.html'), storeJsonLd: null, stylesheets: [] },
-  { rel: 'politique-et-vie-privee.html', path: '/politique-et-vie-privee.html', ...legalHead('politique-et-vie-privee.html'), storeJsonLd: null, stylesheets: [] },
+  {
+    rel: 'nuancier-fermob.html',
+    path: '/nuancier-fermob.html',
+    title: 'Nuancier Fermob · Mikado Deco',
+    description: 'Le nuancier complet Fermob 2026 — 25 nuances signature, leurs ambiances, leurs harmonies.',
+    storeJsonLd: null,
+  },
+  { rel: 'mentions-legales.html', path: '/mentions-legales.html', ...legalHead('mentions-legales.html'), storeJsonLd: null },
+  { rel: 'conditions-generales-de-vente.html', path: '/conditions-generales-de-vente.html', ...legalHead('conditions-generales-de-vente.html'), storeJsonLd: null },
+  { rel: 'politique-cookies.html', path: '/politique-cookies.html', ...legalHead('politique-cookies.html'), storeJsonLd: null },
+  { rel: 'politique-et-vie-privee.html', path: '/politique-et-vie-privee.html', ...legalHead('politique-et-vie-privee.html'), storeJsonLd: null },
 ] as const satisfies readonly NextPage[];
 
 export type RegisteredPage = (typeof NEXT_PAGES)[number];

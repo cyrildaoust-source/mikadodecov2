@@ -65,13 +65,15 @@ function nuancierColors(): NuancierColor[] {
 }
 const NUANCIER_COLORS = nuancierColors();
 const _nuancierView = import('../../v3/nuancier-view.mjs');
-async function injectNuancier(html: string): Promise<string> {
+// Nuancier ouvert sur sa première couleur (`slug`), son balisage, et les couleurs pour le module
+// navigateur (JSON sûr dans un <script>) ; null si le fichier n'a aucune couleur.
+export type NuancierView = { slug: string; html: string; colorsJson: string };
+async function nuancierView(): Promise<NuancierView | null> {
   const { nuancierHTML } = await _nuancierView;
   const { slugify } = await import('../../v3/format.mjs');
   const first = NUANCIER_COLORS[0];
-  if (!first) return html;
-  return html.replace('<div id="nf-root"></div>', () => `<div id="nf-root" class="nf-root" data-ssr="${ogEscape(slugify(first.name))}">${nuancierHTML(NUANCIER_COLORS, first)}</div>`
-    + '<script type="application/json" id="nf-data">' + JSON.stringify(NUANCIER_COLORS).replace(/</g, '\\u003c') + '</script>');
+  if (!first) return null;
+  return { slug: slugify(first.name), html: nuancierHTML(NUANCIER_COLORS, first), colorsJson: JSON.stringify(NUANCIER_COLORS).replace(/</g, '\\u003c') };
 }
 // SEO/SSR · Contenu produit rendu CÔTÉ SERVEUR, injecté à la place du squelette
 // (entre <!--PDP-SSR-START/END-->). Reprend les vraies classes (.pdp__brand/__name/
@@ -402,4 +404,4 @@ async function sendScopeCatalog(req: Request, res: Response, scope: PageScope): 
   return true;
 }
 
-export { activeDesignerSlugs, brandsIndex, designerHeroSsr, designersIndex, injectHomeRails, injectNuancier, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage };
+export { activeDesignerSlugs, brandsIndex, designerHeroSsr, designersIndex, injectHomeRails, nuancierView, pdpReady, pdpServed, pdpSsrBlock, sendScopeCatalog, sendSearchPage };

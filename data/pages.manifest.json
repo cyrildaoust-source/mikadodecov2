@@ -19,7 +19,7 @@
     { "file": "rendez-vous.html",                     "role": "page",     "ssr": false, "hero": true,  "active": "" , "priority": "0.7", "next": true },
     { "file": "contact.html",                         "role": "page",     "ssr": false, "hero": false, "active": "" , "priority": "0.6", "next": true },
     { "file": "selection.html",                       "role": "page",     "ssr": true,  "hero": false, "active": "" , "index": false },
-    { "file": "nuancier-fermob.html",                 "role": "page",     "ssr": true,  "hero": false, "active": "Marques" , "priority": "0.6" },
+    { "file": "nuancier-fermob.html",                 "role": "page",     "ssr": false, "hero": false, "active": "Marques" , "priority": "0.6", "next": true },
     { "file": "mentions-legales.html",                "role": "page",     "ssr": false, "hero": false, "active": "" , "priority": "0.3", "next": true },
     { "file": "conditions-generales-de-vente.html",   "role": "page",     "ssr": false, "hero": false, "active": "" , "priority": "0.3", "next": true },
     { "file": "politique-cookies.html",               "role": "page",     "ssr": false, "hero": false, "active": "" , "priority": "0.3", "next": true },

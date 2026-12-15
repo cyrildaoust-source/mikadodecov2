@@ -51,7 +51,8 @@ function injectNavigation(html: string, trail: Crumb[], currentURL: string, sour
   const ld = JSON.stringify(nav.navigation.breadcrumbData(trail, currentURL)).replace(/</g, '\\u003c');
   return html.replace('</head>', () => '<script type="application/ld+json" id="navigation-breadcrumb">' + ld + '</script>\n</head>');
 }
-// Pages de contenu : fil rendu par le serveur, avec son JSON-LD (audit du 24 septembre).
+// Pages de contenu (toutes servies par Next.js) : fil rendu par le serveur, avec son JSON-LD (audit
+// du 24 septembre), lu par src/site/PageContent.tsx et le layout.
 const HOME = { label: 'Accueil', href: '/' };
 const CONTENT_TRAILS: Record<string, Crumb[]> = {
   'studio.html': [HOME, { label: 'Mikado Studio' }],

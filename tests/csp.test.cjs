@@ -50,7 +50,7 @@ before(async () => {
 after(async () => { await new Promise((r) => server.close(r)); });
 
 test('une page HTML porte la CSP avec son nonce, et chaque script inline exécutable porte ce nonce', async () => {
-  for (const path of ['/nuancier-fermob.html', '/produit.html', '/page-inconnue-404']) {
+  for (const path of ['/selection.html', '/produit.html', '/page-inconnue-404']) {
     const res = await fetch(base + path, { headers: { accept: 'text/html' } });
     const csp = res.headers.get('content-security-policy');
     assert.ok(csp, `${path} : pas de CSP`);
@@ -67,7 +67,7 @@ test('une page HTML porte la CSP avec son nonce, et chaque script inline exécut
 });
 
 test('deux requêtes ont deux nonces différents', async () => {
-  const [a, b] = await Promise.all([fetch(base + '/nuancier-fermob.html'), fetch(base + '/nuancier-fermob.html')]);
+  const [a, b] = await Promise.all([fetch(base + '/selection.html'), fetch(base + '/selection.html')]);
   const n = (r) => r.headers.get('content-security-policy').match(/'nonce-([^']+)'/)[1];
   assert.notEqual(n(a), n(b));
 });

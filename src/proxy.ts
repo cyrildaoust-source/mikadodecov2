@@ -50,5 +50,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/contact.html', '/studio.html', '/materiaux.html', '/rendez-vous.html', '/mentions-legales.html', '/conditions-generales-de-vente.html', '/politique-cookies.html', '/politique-et-vie-privee.html', '/marques.html', '/designers.html', '/about', '/privacy'],
+  matcher: ['/contact.html', '/studio.html', '/materiaux.html', '/rendez-vous.html', '/mentions-legales.html', '/conditions-generales-de-vente.html', '/politique-cookies.html', '/politique-et-vie-privee.html', '/marques.html', '/designers.html', '/nuancier-fermob.html', '/about', '/privacy'],
 };

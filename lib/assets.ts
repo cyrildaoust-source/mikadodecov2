@@ -37,11 +37,12 @@ const SOURCE_DIRS: [string, RegExp][] = [['', /\.(m?js|css)$/], ['pages', /\.js$
 // (ex. lib/chair-catalog-page.js écrit `<script type="module" src="/chair-catalog.js">`).
 const HTML_DIRS = [V3_DIR, TEMPLATES_DIR];
 const CODE_DIRS = [path.join(ROOT_DIR, 'lib'), path.join(ROOT_DIR, 'lib', 'render'), path.join(ROOT_DIR, 'lib', 'services'), path.join(ROOT_DIR, 'routes')];
-// Pages Next.js (migration de décembre 2026) : `<ModuleScript src="/pages/contact.js" />` dans src/.
+// Pages Next.js (migration de décembre 2026) : `<ModuleScript src="/pages/contact.js" />` et
+// `<Stylesheet href="/nuancier-fermob.css" />` dans src/.
 const REACT_DIR = path.join(ROOT_DIR, 'src');
 // Références de modules dans le HTML : attribut src, import statique, import() dynamique.
 const REF_JS = /((?:\ssrc=|\bfrom\s*|\bimport\(\s*)["'])(\/[A-Za-z0-9_./-]+\.m?js)(["'])/g;
-const REF_CSS = /(<link[^>]*\shref=")(\/[A-Za-z0-9_./-]+\.css)(")/g;
+const REF_CSS = /(<(?:link|Stylesheet)[^>]*\shref=")(\/[A-Za-z0-9_./-]+\.css)(")/g;
 
 function frontSources(): string[] {
   const out: string[] = [];
